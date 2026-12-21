@@ -71,8 +71,6 @@ jobs:
   windows:
     name: Windows (.msi)
     runs-on: windows-2022
-    env:
-      FFMPEG_VER: "7.1"
     steps:
       - name: Checkout
         shell: bash
@@ -85,11 +83,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: FFmpeg (shared, BtbN) und WiX
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $name = "ffmpeg-n$env:FFMPEG_VER-latest-win64-gpl-shared-$env:FFMPEG_VER"
-          Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$name.zip" -OutFile ffmpeg.zip
+          # neueste freigegebene Version (nicht "master") als shared-Build mit Entwicklerdateien
+          $rel = Invoke-RestMethod "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $asset = $rel.assets | Where-Object { $_.name -match '^ffmpeg-n(\d+\.\d+)-latest-win64-gpl-shared-\d+\.\d+\.zip$' } |
+            Sort-Object { [version]([regex]::Match($_.name, 'n(\d+\.\d+)').Groups[1].Value) } -Descending | Select-Object -First 1
+          if (-not $asset) { $rel.assets.name; throw "kein passender FFmpeg-Build gefunden" }
+          Write-Host "FFmpeg: $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath C:\
-          Move-Item "C:\$name" C:\ffmpeg
+          Move-Item ("C:\" + [IO.Path]::GetFileNameWithoutExtension($asset.name)) C:\ffmpeg
           Get-ChildItem C:\ffmpeg\lib | Select-Object -First 20 | Format-Table Name
           dotnet tool install --global wix --version 5.0.2
           choco install pandoc -y --no-progress

@@ -1,0 +1,2 @@
+# Die Browser-Erweiterung (HTML/JS) wird vom Browser geladen, ist keine Dokumentation
+stream-analyzer: package-contains-documentation-outside-usr-share-doc [usr/share/stream-analyzer/extension/*]

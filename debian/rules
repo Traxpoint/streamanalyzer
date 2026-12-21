@@ -42,5 +42,11 @@ override_dh_auto_install:
 override_dh_auto_clean:
 	rm -rf target debian/cargo-home
 
+# Natives Paket: dh_installchangelogs würde CHANGELOG.md (Markdown) als changelog.gz einsetzen.
+# Debian-Änderungsprotokoll selbst installieren; CHANGELOG.md liegt als Dokument bei.
+override_dh_installchangelogs:
+	install -d $(PKG)/usr/share/doc/stream-analyzer
+	gzip -9nc debian/changelog > $(PKG)/usr/share/doc/stream-analyzer/changelog.gz
+
 override_dh_dwz:
 	# Rust-Programme enthalten kein DWARF, das dwz verkleinern könnte
