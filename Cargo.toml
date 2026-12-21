@@ -6,7 +6,7 @@ rust-version = "1.85"
 license = "GPL-3.0-or-later"
 description = "Analyse und Überwachung von AV-over-IP- und Broadcast-Streams (SRT, RTP, UDP/Multicast, RTSP, HLS) mit FFmpeg"
 authors = ["StreamAnalyzer Contributors"]
-repository = "https://github.com/Traxpoint/stream-analyzer"
+repository = "https://github.com/Traxpoint/streamanalyzer"
 readme = "README.md"
 publish = false
 

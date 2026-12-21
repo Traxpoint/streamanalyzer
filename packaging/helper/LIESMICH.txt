@@ -16,4 +16,4 @@ zusätzlich auf Continuity-Fehler und PCR-Jitter.
 Protokoll der Analyse: ~/.config/stream-analyzer/logs/analysis-JJJJ-MM-TT.jsonl
 
 Lizenz: GPL-3.0-or-later (siehe LICENSE). Enthält FFmpeg-Bibliotheken (LGPL/GPL),
-Quelltext: https://ffmpeg.org und https://github.com/Traxpoint/stream-analyzer
+Quelltext: https://ffmpeg.org und https://github.com/Traxpoint/streamanalyzer

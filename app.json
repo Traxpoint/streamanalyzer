@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Multiview-Player (bis 6 Fenster) und Stream-Analyse für AV-over-IP. Der Controller liefert nur Oberfläche, Anmeldung, Quellen und Protokoll; die Mediendaten laufen direkt von der Quelle zum PC des Nutzers.",
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/Traxpoint/stream-analyzer",
+  "homepage": "https://github.com/Traxpoint/streamanalyzer",
   "architectures": ["amd64"],
   "image": "stream-analyzer:0.1.0",
   "command": ["serve"],
