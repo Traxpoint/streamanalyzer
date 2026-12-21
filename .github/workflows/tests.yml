@@ -1,0 +1,61 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Format + Clippy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: FFmpeg-Entwicklungspakete
+        run: sudo apt-get update && sudo apt-get install -y pkg-config clang libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
+      # feste Version: neue Clippy-Regeln kommen mit jeder Rust-Version; bewusst anheben
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  test:
+    name: Unit-Tests + Analyse mit echten Strömen
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y pkg-config clang ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+      - run: cargo build --locked
+      - name: Ende-zu-Ende (Datei mit absichtlichen CC-Fehlern)
+        run: test/e2e-analyze.sh target/debug/stream-analyzer
+
+  container:
+    name: Container-Image bauen
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t stream-analyzer:ci .
+      - name: Probestart
+        run: |
+          docker run -d --name sa -p 8443:8443 stream-analyzer:ci
+          for i in $(seq 1 30); do curl -skf https://127.0.0.1:8443/healthz && break; sleep 1; done
+          curl -skf https://127.0.0.1:8443/api/config
+          docker exec sa ls -la /opt/stream-analyzer/downloads
+          docker rm -f sa

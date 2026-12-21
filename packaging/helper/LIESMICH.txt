@@ -1,0 +1,19 @@
+StreamAnalyzer-Helfer (Linux)
+=============================
+
+Der Helfer läuft auf dem PC, an dem die Ströme angesehen werden. Er empfängt die Quellen
+(SRT, RTP, UDP/Multicast, RTSP, HLS) direkt und gibt sie über 127.0.0.1 an den Browser weiter.
+Der Align Controller ist nicht im Datenweg.
+
+Start:
+  ./start-helper.sh --allow-origin https://<adresse-des-controllers>:8443
+
+Oder ohne --allow-origin starten und im Browser auf „Controller im Helfer zulassen“ klicken.
+
+Optional: TSDuck (https://tsduck.io) installieren – dann prüft der Helfer MPEG-TS über UDP/RTP
+zusätzlich auf Continuity-Fehler und PCR-Jitter.
+
+Protokoll der Analyse: ~/.config/stream-analyzer/logs/analysis-JJJJ-MM-TT.jsonl
+
+Lizenz: GPL-3.0-or-later (siehe LICENSE). Enthält FFmpeg-Bibliotheken (LGPL/GPL),
+Quelltext: https://ffmpeg.org und https://github.com/Traxpoint/stream-analyzer

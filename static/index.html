@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamAnalyzer</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/i18n.js" defer></script>
+<script src="/static/player.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><img src="/static/icon.svg" alt="" width="22" height="22"> StreamAnalyzer</div>
+  <div class="layouts" role="group" data-i18n-title="layout">
+    <button data-count="1" class="lay">1</button>
+    <button data-count="2" class="lay">2</button>
+    <button data-count="4" class="lay">4</button>
+    <button data-count="6" class="lay">6</button>
+  </div>
+  <div id="helper-state" class="pill" data-i18n-title="helper.state"></div>
+  <div class="spacer"></div>
+  <button id="btn-sources" class="tb hidden" data-i18n="sources"></button>
+  <button id="btn-log" class="tb"><span data-i18n="log"></span> <span id="log-count" class="badge hidden">0</span></button>
+  <button id="btn-lang" class="tb" data-i18n-title="language"></button>
+  <span id="user-name" class="muted"></span>
+  <button id="btn-logout" class="tb hidden" data-i18n="logout"></button>
+</header>
+
+<div id="banner" class="banner hidden"></div>
+
+<main id="grid" class="grid c4"></main>
+
+<aside id="logpanel" class="hidden">
+  <div class="log-head">
+    <strong data-i18n="log.title"></strong>
+    <select id="log-filter">
+      <option value="info" data-i18n="level.all"></option>
+      <option value="warn" data-i18n="level.warn"></option>
+      <option value="error" data-i18n="level.error"></option>
+    </select>
+    <button id="log-load" class="tb" data-i18n="log.load"></button>
+    <button id="log-csv" class="tb">CSV</button>
+    <button id="log-clear" class="tb" data-i18n="log.clear"></button>
+    <button id="log-close" class="tb" aria-label="close" data-icon="x"></button>
+  </div>
+  <div id="log-list" class="log-list"></div>
+</aside>
+
+<div id="modal-login" class="modal hidden">
+  <form id="login-form" class="card">
+    <h2>StreamAnalyzer</h2>
+    <label><span data-i18n="username"></span><input id="login-user" autocomplete="username" required></label>
+    <label><span data-i18n="password"></span><input id="login-pass" type="password" autocomplete="current-password" required></label>
+    <div id="login-err" class="err"></div>
+    <button type="submit" class="primary" data-i18n="login"></button>
+  </form>
+</div>
+
+<div id="modal-pw" class="modal hidden">
+  <form id="pw-form" class="card">
+    <h2 data-i18n="pw.title"></h2>
+    <p class="muted" data-i18n="pw.hint"></p>
+    <label><span data-i18n="pw.old"></span><input id="pw-old" type="password" autocomplete="current-password" required></label>
+    <label><span data-i18n="pw.new"></span><input id="pw-new" type="password" autocomplete="new-password" minlength="8" required></label>
+    <div id="pw-err" class="err"></div>
+    <button type="submit" class="primary" data-i18n="save"></button>
+  </form>
+</div>
+
+<div id="modal-sources" class="modal hidden">
+  <div class="card wide">
+    <h2 data-i18n="sources"></h2>
+    <p class="muted" data-i18n="sources.hint"></p>
+    <table class="src-table">
+      <thead><tr><th data-i18n="name"></th><th data-i18n="group"></th><th data-i18n="address"></th><th></th></tr></thead>
+      <tbody id="src-rows"></tbody>
+    </table>
+    <div id="src-err" class="err"></div>
+    <div class="row">
+      <button id="src-add" class="tb" data-i18n="add"></button>
+      <div class="spacer"></div>
+      <button id="src-cancel" class="tb" data-i18n="cancel"></button>
+      <button id="src-save" class="primary" data-i18n="save"></button>
+    </div>
+  </div>
+</div>
+
+<datalist id="source-list"></datalist>
+
+<template id="tpl-tile">
+  <section class="tile">
+    <div class="screen"><canvas class="video"></canvas></div>
+    <div class="overlay-top">
+      <span class="title"></span>
+      <span class="status pill"></span>
+    </div>
+    <div class="info hidden"></div>
+    <div class="alert-line"></div>
+    <div class="meters"><div class="meter"><i></i></div><div class="meter"><i></i></div></div>
+    <div class="placeholder"></div>
+    <form class="controls">
+      <input class="src" list="source-list" spellcheck="false" autocomplete="off">
+      <button type="submit" class="ctl play" data-i18n-title="play" data-icon="play"></button>
+      <button type="button" class="ctl stop" data-i18n-title="stop" data-icon="stop"></button>
+      <button type="button" class="ctl mute" data-i18n-title="mute" data-icon="volume"></button>
+      <input class="vol" type="range" min="0" max="100" step="1" data-i18n-title="volume">
+      <button type="button" class="ctl inf" data-i18n-title="details" data-icon="info"></button>
+      <button type="button" class="ctl fs" data-i18n-title="fullscreen" data-icon="fullscreen"></button>
+    </form>
+  </section>
+</template>
+</body>
+</html>

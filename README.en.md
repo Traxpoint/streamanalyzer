@@ -1,0 +1,59 @@
+# StreamAnalyzer
+
+**[Deutsch](README.md) | [English](README.en.md)**
+
+**Multiview player and stream analysis for AV-over-IP and broadcast – Rust + FFmpeg, GPL-3.0.**
+
+StreamAnalyzer shows up to **6 streams at once in the browser**, each with its own controls and volume,
+and **continuously checks the streams for faults** (dropouts, corrupt packets, continuity counter and PCR
+errors, black, freeze, silence, clipping). Findings are logged on the user's PC and centrally on the controller.
+
+The application is started from the **NETGEAR Align Controller** (or any other server). **Media never
+passes through the controller**: it goes directly from the source to the user's PC and is decoded there –
+in the browser on the **GPU** (WebCodecs) where available.
+
+![Four windows with analysis log](docs/bilder/controller.png)
+
+## How it works
+
+* **Controller** (`stream-analyzer serve`, container image): web UI, mandatory sign-in, source list (admins),
+  layout per user, central event log, helper download. There is deliberately no endpoint that opens a source
+  or relays data.
+* **Helper** (`stream-analyzer helper`) on the user's PC: listens on `127.0.0.1` only, receives the source
+  directly with FFmpeg and passes the **compressed** packets to the browser, which decodes them with WebCodecs
+  (hardware preferred). For codecs the browser cannot decode (MPEG-2, MP2, AC-3, …) the helper decodes
+  locally with FFmpeg – with VAAPI/CUDA/D3D11VA/VideoToolbox where possible – and sends pictures or PCM.
+
+| | Browser GPU (WebCodecs) | Helper (FFmpeg) |
+|---|---|---|
+| Video | H.264, HEVC, AV1, VP9, VP8 | MPEG-2, MPEG-4, JPEG 2000, ProRes, … |
+| Audio | AAC, Opus, MP3, FLAC | MP2, AC-3, E-AC-3, PCM, … |
+| Transport | – | SRT, RTP, UDP/multicast, RTSP, HLS, MPEG-TS files |
+
+## Stream analysis
+
+Stall (> 2 s without data), corrupt packets, timestamp jumps, decode errors, black (≥ 2 s), freeze (≥ 3 s),
+silence (≥ 5 s below −60 dBFS), clipping, bitrate drop, resolution change, reconnects – plus, if
+[TSDuck](https://tsduck.io) is installed, continuity counter and PCR jitter checks for UDP/RTP.
+Command line: `probe`, `analyze`, `ts-check` (own TR 101 290 priority 1/2 checker).
+
+Log: one JSON line per event – helper `~/.config/stream-analyzer/logs/`, controller `<DATA_DIR>/events/`.
+In the UI: **Log** → filter, load saved, export CSV.
+
+## Quick start
+
+```bash
+# Controller
+docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data \
+  ghcr.io/traxpoint/stream-analyzer:latest
+# Helper on the user's PC (download offered by the controller UI)
+./start-helper.sh --allow-origin https://<controller>:8443
+```
+
+Sign in with `admin` / `password` and set your own password. Without `--allow-origin` the UI offers
+**“Allow this controller in the helper”**. Settings and security details: see the German [README](README.md).
+
+## License
+
+GPL-3.0-or-later ([LICENSE](LICENSE)). FFmpeg (LGPL/GPL) is linked dynamically via ffmpeg-next (WTFPL);
+TSDuck (BSD-2-Clause) runs as an optional separate process.
