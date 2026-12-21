@@ -88,7 +88,11 @@ filtern, gespeichertes laden, als CSV exportieren.
 
 ### Controller (Docker, z. B. Align Controller)
 
-Das Image entsteht beim ersten Release (Workflow `container.yml`); bis dahin selbst bauen: `docker build -t stream-analyzer .`
+Das Image entsteht beim ersten Release (Workflow `container.yml`). Ohne Registry: `./build-app.sh` erzeugt
+`dist/stream-analyzer-<version>.app` (gzip-komprimiertes `docker save`, wie bei AV Pilot) – auf dem Docker-Host
+`docker load -i stream-analyzer-<version>.app`. `./build-app.sh --prebuilt` nimmt das schon gebaute
+Release-Programm samt FFmpeg-Bibliotheken (Build-System Ubuntu 24.04) und braucht im Docker-Build keine Paketquellen.
+Die Beschreibung für den AppHub steht in `app.json`.
 
 ```bash
 docker run -d --restart unless-stopped --name stream-analyzer \

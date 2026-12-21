@@ -4,6 +4,8 @@
 
 Erste Version.
 
+- Docker-Image (Benutzer/Gruppe 10001) und `.app`-Datei per `build-app.sh` (`--prebuilt` ohne Paketquellen), `app.json`.
+
 - Multiview im Browser mit 1, 2, 4 oder 6 Fenstern, je Fenster Quelle, Start/Stopp, Ton an/aus,
   Lautstärke, Details/Messwerte, Vollbild und Pegelanzeige.
 - Helfer für den PC des Nutzers: Empfang mit FFmpeg (SRT, RTP, UDP/Multicast, RTSP, HLS, Dateien) direkt

@@ -24,7 +24,7 @@ FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates libavcodec60 libavformat60 libavutil58 libswscale7 libswresample4 \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --home /data streamanalyzer \
+    && groupadd --system --gid 10001 streamanalyzer && useradd --system --uid 10001 --gid 10001 --home /data streamanalyzer \
     && mkdir -p /data /opt/stream-analyzer/downloads && chown 10001 /data
 COPY --from=build /src/target/release/stream-analyzer /usr/local/bin/stream-analyzer
 COPY --from=build /out/ /opt/stream-analyzer/downloads/

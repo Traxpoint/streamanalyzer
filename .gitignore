@@ -2,3 +2,5 @@
 /data
 *.tmp-*
 *.bak
+/dist
+/packaging/docker/rootfs
