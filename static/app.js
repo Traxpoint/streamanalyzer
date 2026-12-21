@@ -1,0 +1,544 @@
+// Oberfläche: Fensterraster, Bedienung, Anmeldung (Controller), Quellen, Analyse-Protokoll.
+"use strict";
+
+const MAX_TILES = 6;
+const $ = (s, r) => (r || document).querySelector(s);
+
+// Einfache Symbole (eigene Zeichnungen, keine Emojis als UI-Icons)
+const ICONS = {
+  play: '<path d="M7 5v14l12-7z"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  volume: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  muted: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  fullscreen: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+};
+function setIcon(el, name) {
+  // nur feste, eigene SVG-Pfade aus ICONS
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+}
+function applyIcons(root) { (root || document).querySelectorAll("[data-icon]").forEach(el => setIcon(el, el.dataset.icon)); }
+
+const App = {
+  mode: "helper",
+  helperUrl: location.origin,
+  user: null,
+  sources: [],
+  players: [],
+  count: 4,
+  helperOk: false,
+  log: [],
+  pendingEvents: [],
+  layoutTimer: null,
+};
+
+// ---------- Hilfsfunktionen ----------
+async function api(path, opts) {
+  opts = opts || {};
+  const r = await fetch(path, {
+    method: opts.method || "GET",
+    headers: opts.body !== undefined ? { "content-type": "application/json" } : {},
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    credentials: "same-origin",
+  });
+  let data = null;
+  try { data = await r.json(); } catch (_) { /* leer */ }
+  if (!r.ok) {
+    const err = new Error((data && data.error) || r.statusText);
+    err.status = r.status;
+    err.code = data && data.error;
+    throw err;
+  }
+  return data;
+}
+
+function helperWsUrl() {
+  const u = new URL(App.helperUrl);
+  return (u.protocol === "https:" ? "wss://" : "ws://") + u.host + "/ws";
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString(currentLang(), { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0");
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// ---------- Start ----------
+async function boot() {
+  applyI18n();
+  applyIcons();
+  $("#btn-lang").textContent = currentLang().toUpperCase();
+  $("#btn-lang").onclick = () => {
+    localStorage.setItem("sa_lang", currentLang() === "de" ? "en" : "de");
+    location.reload();
+  };
+  let cfg = { mode: "helper" };
+  try { cfg = await api("/api/config"); } catch (_) { /* Helfer-Modus */ }
+  App.mode = cfg.mode;
+  if (cfg.mode === "controller") {
+    App.helperUrl = (cfg.helper_url || "http://127.0.0.1:8765").replace(/\/+$/, "");
+    const st = await api("/api/auth/status").catch(() => ({}));
+    if (!st.user) { showLogin(); return; }
+    App.user = st.user;
+    if (st.user.must_change_password) { showPwChange(); return; }
+  }
+  await afterLogin();
+}
+
+async function afterLogin() {
+  $("#modal-login").classList.add("hidden");
+  $("#modal-pw").classList.add("hidden");
+  if (App.mode === "controller") {
+    $("#user-name").textContent = App.user ? App.user.name : "";
+    $("#btn-logout").classList.remove("hidden");
+    $("#btn-logout").onclick = async () => { await api("/api/auth/logout", { method: "POST", body: {} }).catch(() => {}); location.reload(); };
+    if (App.user && App.user.admin) {
+      $("#btn-sources").classList.remove("hidden");
+      $("#btn-sources").onclick = openSources;
+    }
+    App.sources = await api("/api/sources").catch(() => []);
+    fillSourceList();
+    setInterval(flushEvents, 2000);
+  }
+  buildUi(await loadLayout());
+  checkHelper();
+  setInterval(checkHelper, 10000);
+  requestAnimationFrame(animate);
+}
+
+function showLogin() {
+  $("#modal-login").classList.remove("hidden");
+  $("#login-user").focus();
+  $("#login-form").onsubmit = async e => {
+    e.preventDefault();
+    $("#login-err").textContent = "";
+    try {
+      const r = await api("/api/auth/login", { method: "POST", body: { username: $("#login-user").value, password: $("#login-pass").value } });
+      App.user = r.user;
+      if (r.user && r.user.must_change_password) { $("#modal-login").classList.add("hidden"); showPwChange(); return; }
+      await afterLogin();
+    } catch (err) {
+      $("#login-err").textContent = t("err." + err.code) !== "err." + err.code ? t("err." + err.code) : err.message;
+    }
+  };
+}
+
+function showPwChange() {
+  $("#modal-pw").classList.remove("hidden");
+  $("#pw-old").focus();
+  $("#pw-form").onsubmit = async e => {
+    e.preventDefault();
+    $("#pw-err").textContent = "";
+    try {
+      await api("/api/auth/password", { method: "POST", body: { old: $("#pw-old").value, new: $("#pw-new").value } });
+      App.user.must_change_password = false;
+      await afterLogin();
+    } catch (err) {
+      $("#pw-err").textContent = t("err." + err.code) !== "err." + err.code ? t("err." + err.code) : err.message;
+    }
+  };
+}
+
+// ---------- Helfer ----------
+async function checkHelper() {
+  const pill = $("#helper-state");
+  const banner = $("#banner");
+  try {
+    const r = await fetch(App.helperUrl + "/api/hello", { cache: "no-store" });
+    const h = await r.json();
+    if (!h.allowed) throw Object.assign(new Error("not allowed"), { notAllowed: true });
+    App.helperOk = true;
+    pill.textContent = t("helper.ok") + " · " + h.version;
+    pill.className = "pill ok";
+    banner.classList.add("hidden");
+  } catch (e) {
+    App.helperOk = false;
+    pill.textContent = t("helper.missing");
+    pill.className = "pill bad";
+    if (App.mode === "controller") showHelperBanner(!!e.notAllowed);
+  }
+}
+
+async function showHelperBanner(notAllowed) {
+  const b = $("#banner");
+  b.replaceChildren();
+  if (notAllowed) {
+    b.append(el("span", "", t("helper.notallowed") + " "));
+    const btn = el("button", "primary", t("helper.allow"));
+    btn.onclick = () => window.open(App.helperUrl + "/pair?origin=" + encodeURIComponent(location.origin), "_blank", "noopener");
+    b.append(btn);
+  } else {
+    b.append(el("div", "", t("helper.install")));
+    const files = await api("/api/downloads").catch(() => []);
+    if (files.length) {
+      const p = el("div", "dl", t("helper.download") + " ");
+      files.forEach(f => {
+        const a = el("a", "", f.name);
+        a.href = "/downloads/" + encodeURIComponent(f.name);
+        p.append(a, document.createTextNode(" "));
+      });
+      b.append(p);
+    }
+    const cmd = el("div", "cmd");
+    cmd.append(el("span", "", t("helper.start") + " "), el("code", "", "stream-analyzer helper --allow-origin " + location.origin));
+    b.append(cmd);
+    const retry = el("button", "tb", t("helper.retry"));
+    retry.onclick = checkHelper;
+    b.append(retry);
+  }
+  b.classList.remove("hidden");
+}
+
+// ---------- Layout ----------
+async function loadLayout() {
+  if (App.mode === "controller") {
+    try { return await api("/api/layout"); } catch (_) { return {}; }
+  }
+  try { return JSON.parse(localStorage.getItem("sa_layout") || "{}"); } catch (_) { return {}; }
+}
+
+function saveLayout() {
+  clearTimeout(App.layoutTimer);
+  App.layoutTimer = setTimeout(() => {
+    const l = {
+      count: App.count,
+      tiles: App.players.map(p => ({ url: p.want || p.url ? p.url : "", name: p.name || "", volume: p.volume, muted: p.muted })),
+    };
+    if (App.mode === "controller") api("/api/layout", { method: "PUT", body: l }).catch(() => {});
+    else localStorage.setItem("sa_layout", JSON.stringify(l));
+  }, 500);
+}
+
+function buildUi(layout) {
+  const grid = $("#grid");
+  const tpl = $("#tpl-tile");
+  for (let i = 0; i < MAX_TILES; i++) {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    applyI18n(node);
+    applyIcons(node);
+    grid.append(node);
+    const p = new Player(i, node, {
+      helperWs: helperWsUrl,
+      onAlert: onAlert,
+      onChange: renderTile,
+    });
+    const saved = (layout.tiles || [])[i] || {};
+    p.volume = typeof saved.volume === "number" ? saved.volume : 1;
+    if (typeof saved.muted === "boolean") p.muted = saved.muted;
+    p.url = saved.url || "";
+    p.name = saved.name || "";
+    wireTile(p, node);
+    App.players.push(p);
+    renderTile(p);
+  }
+  setCount([1, 2, 4, 6].includes(layout.count) ? layout.count : 4);
+  document.querySelectorAll(".lay").forEach(b => { b.onclick = () => { setCount(+b.dataset.count); saveLayout(); }; });
+  new ResizeObserver(() => App.players.forEach(p => p.resize())).observe(grid);
+  // Gespeicherte Quellen starten nach der ersten Nutzeraktion (Audio braucht eine Geste)
+  App.players.forEach(p => { if (p.url && p.index < App.count) p.start(p.url, p.name); });
+  setupLog();
+}
+
+function setCount(n) {
+  App.count = n;
+  const grid = $("#grid");
+  grid.className = "grid c" + n;
+  App.players.forEach(p => {
+    const vis = p.index < n;
+    p.root.classList.toggle("hidden", !vis);
+    if (!vis && p.want) p.stop();
+  });
+  document.querySelectorAll(".lay").forEach(b => b.classList.toggle("active", +b.dataset.count === n));
+  requestAnimationFrame(() => App.players.forEach(p => p.resize()));
+}
+
+function sourceByInput(v) {
+  const s = App.sources.find(x => x.name === v || x.url === v);
+  return s ? { url: s.url, name: s.name } : { url: v, name: v };
+}
+
+function wireTile(p, node) {
+  const src = $(".src", node);
+  src.placeholder = t("src.placeholder");
+  src.value = p.name || p.url;
+  $(".controls", node).onsubmit = e => {
+    e.preventDefault();
+    const s = sourceByInput(src.value.trim());
+    if (!s.url) return;
+    p.start(s.url, s.name);
+    saveLayout();
+  };
+  $(".stop", node).onclick = () => { p.stop(); saveLayout(); };
+  $(".mute", node).onclick = () => { p.toggleMute(); saveLayout(); };
+  const vol = $(".vol", node);
+  vol.value = Math.round(p.volume * 100);
+  vol.oninput = () => { p.setVolume(vol.value / 100); };
+  vol.onchange = saveLayout;
+  $(".inf", node).onclick = () => { $(".info", node).classList.toggle("hidden"); renderTile(p); };
+  $(".fs", node).onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (node.requestFullscreen) node.requestFullscreen();
+    else if (node.webkitRequestFullscreen) node.webkitRequestFullscreen();
+  };
+  node.addEventListener("dblclick", e => { if (e.target.tagName === "CANVAS") $(".fs", node).click(); });
+  node.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+    if (e.key === "m" || e.key === "M") { p.toggleMute(); saveLayout(); }
+  });
+}
+
+function stateText(p) {
+  return {
+    empty: t("tile.empty"), connecting: t("tile.connecting"), playing: t("tile.playing"),
+    error: t("tile.error"), ended: t("tile.ended"), stopped: t("tile.stopped"), reconnect: t("tile.reconnect"),
+  }[p.state] || p.state;
+}
+
+function renderTile(p) {
+  const n = p.root;
+  $(".title", n).textContent = p.name && p.name !== p.url ? p.name : (p.url || "");
+  const status = $(".status", n);
+  // Zustand + schwerste offene Auffälligkeit
+  const open = openIssues(p);
+  let cls = { playing: "ok", connecting: "busy", reconnect: "busy", error: "bad" }[p.state] || "idle";
+  if (p.state === "playing" && open.some(a => a.level === "error")) cls = "bad";
+  else if (p.state === "playing" && open.length) cls = "warn";
+  status.className = "status pill " + cls;
+  status.textContent = stateText(p) + (open.length ? " · " + open.map(a => a.code).join(", ") : "");
+  $(".placeholder", n).textContent = p.state === "playing" ? "" : (p.stateDetail || stateText(p));
+  $(".placeholder", n).classList.toggle("hidden", p.state === "playing");
+  setIcon($(".mute", n), p.muted || p.volume === 0 ? "muted" : "volume");
+  $(".mute", n).classList.toggle("on", !(p.muted || p.volume === 0));
+  $(".vol", n).value = Math.round((p.muted ? 0 : p.volume) * 100);
+  const info = $(".info", n);
+  if (!info.classList.contains("hidden")) renderInfo(p, info);
+}
+
+// Offene Zustände (start ohne end) aus den letzten Meldungen
+function openIssues(p) {
+  const m = new Map();
+  for (const a of p.alerts) {
+    if (a.phase === "start") m.set(a.code, a);
+    else if (a.phase === "end") m.delete(a.code);
+  }
+  // Ereignisse der letzten 10 s zählen ebenfalls als offen
+  const now = Date.now();
+  for (const a of p.alerts) if (a.phase === "event" && now - a.ts < 10000 && !m.has(a.code)) m.set(a.code, a);
+  return [...m.values()];
+}
+
+function renderInfo(p, box) {
+  box.replaceChildren();
+  const rows = [];
+  const r = p.ready;
+  if (r) {
+    rows.push([t("info.format"), r.format_long || r.format]);
+    if (r.video) rows.push([t("info.video"), `${r.video.codec} ${r.video.width}×${r.video.height}` + (p.lastSize ? "" : "")]);
+    if (r.audio) rows.push([t("info.audio"), `${r.audio.codec} ${r.audio.sample_rate} Hz · ${r.audio.channels} ch`]);
+    const vm = p.videoMode === "webcodecs" ? t("mode.webcodecs") + (p.videoHw === "prefer-hardware" ? " · HW" : "") : (p.videoMode ? t("mode.ffmpeg") + (p.videoMode.includes(":") ? " · " + p.videoMode.split(":")[1] : "") : "–");
+    const am = p.audioMode === "webcodecs" ? t("mode.webcodecs") : (p.audioMode ? t("mode.ffmpeg") : "–");
+    rows.push([t("info.decode"), `${vm} / ${am} · ${p.fps()} fps`]);
+  }
+  const s = p.stats;
+  if (s) {
+    rows.push([t("info.bitrate"), (s.bitrate_kbps / 1000).toFixed(2) + " Mbit/s"]);
+    rows.push([t("info.gop"), s.gop_s ? s.gop_s.toFixed(2) + " s" : "–"]);
+    rows.push([t("info.corrupt"), String(s.corrupt)]);
+    rows.push([t("info.decerr"), String(s.decode_errors)]);
+    rows.push([t("info.disc"), String(s.discontinuities)]);
+    rows.push([t("info.dropped"), String(s.dropped)]);
+  }
+  if (p.tools) {
+    rows.push([t("info.tools"), "FFmpeg" + (p.tools.tsduck ? " + TSDuck" : (p.tools.tsduck_installed ? "" : " · " + t("tools.tsduck.missing")))]);
+  }
+  const tbl = el("table");
+  rows.forEach(([k, v]) => { const tr = el("tr"); tr.append(el("th", "", k), el("td", "", v)); tbl.append(tr); });
+  box.append(tbl);
+}
+
+// ---------- Pegel und Messwerte (eine Schleife für alle Fenster) ----------
+let lastInfo = 0;
+function animate(ts) {
+  App.players.forEach(p => {
+    if (p.index >= App.count) return;
+    const lv = p.meterLevels();
+    p.meters.forEach((m, i) => { m.style.height = Math.round(lv[i] * 100) + "%"; m.className = lv[i] > 0.98 ? "clip" : (lv[i] > 0.85 ? "hot" : ""); });
+  });
+  if (ts - lastInfo > 1000) {
+    lastInfo = ts;
+    App.players.forEach(p => { if (p.index < App.count && p.state === "playing") renderTile(p); });
+  }
+  requestAnimationFrame(animate);
+}
+
+// ---------- Analyse-Protokoll ----------
+const LEVELS = { info: 0, warn: 1, error: 2 };
+
+function onAlert(p, a) {
+  const entry = Object.assign({}, a, { tile: p.name || p.url, tileIndex: p.index + 1, source: p.url });
+  App.log.push(entry);
+  if (App.log.length > 5000) App.log.splice(0, App.log.length - 5000);
+  if (App.mode === "controller") App.pendingEvents.push(entry);
+  addLogRow(entry, true);
+  // kurze Anzeige im Fenster
+  const line = $(".alert-line", p.root);
+  if (a.level !== "info") {
+    line.textContent = fmtTime(a.ts) + " " + a.message;
+    line.className = "alert-line show " + a.level;
+    clearTimeout(p.alertTimer);
+    p.alertTimer = setTimeout(() => { line.className = "alert-line"; }, 8000);
+  }
+  renderTile(p);
+  const cnt = $("#log-count");
+  if (a.level !== "info" && $("#logpanel").classList.contains("hidden")) {
+    cnt.textContent = String(+cnt.textContent + 1);
+    cnt.classList.remove("hidden");
+  }
+}
+
+function addLogRow(e, prepend) {
+  const min = LEVELS[$("#log-filter").value] || 0;
+  if ((LEVELS[e.level] || 0) < min) return;
+  const row = el("div", "log-row " + e.level);
+  row.append(
+    el("span", "time", fmtTime(e.ts)),
+    el("span", "tile", e.tileIndex ? "#" + e.tileIndex + " " + (e.tile || "") : (e.tile || e.source || "")),
+    el("span", "code", e.code + (e.phase && e.phase !== "event" ? " (" + e.phase + ")" : "")),
+    el("span", "msg", e.message),
+    el("span", "tool", e.tool || ""),
+  );
+  const list = $("#log-list");
+  if (prepend) list.prepend(row); else list.append(row);
+  while (list.childElementCount > 2000) list.lastElementChild.remove();
+}
+
+function renderLog() {
+  $("#log-list").replaceChildren();
+  [...App.log].reverse().forEach(e => addLogRow(e, false));
+}
+
+function setupLog() {
+  $("#btn-log").onclick = () => {
+    $("#logpanel").classList.toggle("hidden");
+    $("#log-count").textContent = "0";
+    $("#log-count").classList.add("hidden");
+  };
+  $("#log-close").onclick = () => $("#logpanel").classList.add("hidden");
+  $("#log-filter").onchange = renderLog;
+  $("#log-clear").onclick = () => { App.log = []; renderLog(); };
+  $("#log-csv").onclick = exportCsv;
+  $("#log-load").onclick = loadSavedLog;
+}
+
+async function loadSavedLog() {
+  // Controller: zentrales Protokoll aller Nutzer; sonst das Protokoll des Helfers auf diesem PC
+  let entries = [];
+  try {
+    if (App.mode === "controller") entries = (await api("/api/events")).events || [];
+    else entries = await api("/api/log");
+  } catch (_) { return; }
+  App.log = entries.map(e => Object.assign({ tile: e.tile || e.source }, e));
+  renderLog();
+}
+
+function csvField(v) {
+  let s = v === undefined || v === null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // Formel-Schutz für Tabellenkalkulationen
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function exportCsv() {
+  const head = ["time", "level", "code", "phase", "message", "value", "tool", "tile", "source", "user"];
+  const lines = [head.join(";")];
+  App.log.forEach(e => lines.push([
+    new Date(e.ts).toISOString(), e.level, e.code, e.phase, e.message, e.value, e.tool, e.tile, e.source, e.user,
+  ].map(csvField).join(";")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "stream-analyzer-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function flushEvents() {
+  if (!App.pendingEvents.length) return;
+  const batch = App.pendingEvents.splice(0, 200).map(e => ({
+    ts: e.ts, level: e.level, code: e.code, phase: e.phase || "event", message: e.message,
+    value: typeof e.value === "number" ? e.value : null, tool: e.tool || "", source: e.source || "", tile: e.tile || "",
+  }));
+  try {
+    await api("/api/events", { method: "POST", body: batch });
+  } catch (err) {
+    if (err.status !== 400) App.pendingEvents.unshift(...batch); // später erneut
+  }
+}
+
+// ---------- Quellen (Controller, nur Admins) ----------
+function fillSourceList() {
+  const dl = $("#source-list");
+  dl.replaceChildren();
+  App.sources.forEach(s => {
+    const o = document.createElement("option");
+    o.value = s.name;
+    o.label = (s.group ? s.group + " · " : "") + s.url;
+    dl.append(o);
+  });
+}
+
+function openSources() {
+  const rows = $("#src-rows");
+  rows.replaceChildren();
+  const addRow = s => {
+    const tr = el("tr");
+    ["name", "group", "url"].forEach(k => {
+      const td = el("td");
+      const inp = el("input");
+      inp.value = s[k] || "";
+      inp.dataset.k = k;
+      inp.spellcheck = false;
+      td.append(inp);
+      tr.append(td);
+    });
+    tr.dataset.id = s.id || "";
+    const del = el("button", "tb");
+    del.type = "button";
+    setIcon(del, "x");
+    del.title = t("remove");
+    del.onclick = () => tr.remove();
+    const td = el("td");
+    td.append(del);
+    tr.append(td);
+    rows.append(tr);
+  };
+  App.sources.forEach(addRow);
+  $("#src-add").onclick = () => addRow({});
+  $("#src-cancel").onclick = () => $("#modal-sources").classList.add("hidden");
+  $("#src-save").onclick = async () => {
+    const list = [...rows.children].map(tr => {
+      const o = { id: tr.dataset.id };
+      tr.querySelectorAll("input").forEach(i => { o[i.dataset.k] = i.value.trim(); });
+      return o;
+    }).filter(s => s.name || s.url);
+    try {
+      App.sources = await api("/api/sources", { method: "PUT", body: list });
+      fillSourceList();
+      $("#modal-sources").classList.add("hidden");
+    } catch (err) {
+      $("#src-err").textContent = err.message;
+    }
+  };
+  $("#src-err").textContent = "";
+  $("#modal-sources").classList.remove("hidden");
+}
+
+document.addEventListener("DOMContentLoaded", boot);
+// Audio darf erst nach einer Nutzeraktion starten
+document.addEventListener("pointerdown", () => AudioOut.ensure(), { once: false, passive: true });

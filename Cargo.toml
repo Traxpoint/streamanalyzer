@@ -1,0 +1,46 @@
+[package]
+name = "stream-analyzer"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+description = "Analyse und Überwachung von AV-over-IP- und Broadcast-Streams (SRT, RTP, UDP/Multicast, RTSP, HLS) mit FFmpeg"
+authors = ["StreamAnalyzer Contributors"]
+repository = "https://github.com/Traxpoint/stream-analyzer"
+readme = "README.md"
+publish = false
+
+[dependencies]
+# FFmpeg (dynamisch gelinkt, System-FFmpeg >= 4.4); nur die Teile, die wir brauchen
+ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-scaling", "software-resampling"] }
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive", "env"] }
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+include_dir = "0.7"
+jpeg-encoder = "0.7"
+hmac = "0.13"
+sha2 = "0.11"
+getrandom = "0.4"
+socket2 = { version = "0.5", features = ["all"] }
+# HTTPS für den Controller (wie AV Pilot: rustls mit ring, selbstsigniert per rcgen)
+axum-server = { version = "0.9", features = ["tls-rustls-ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rcgen = "0.14"
+
+[profile.dev]
+# eigener Code leicht optimiert (PBKDF2 in Tests)
+opt-level = 1
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+
+# Abhängigkeiten auch im Debug-Build optimieren (PBKDF2, Dekodieren)
+[profile.dev.package."*"]
+opt-level = 2

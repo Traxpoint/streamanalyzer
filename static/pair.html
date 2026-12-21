@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamAnalyzer – Controller zulassen</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/pair.js" defer></script>
+</head>
+<body>
+<div class="card pair">
+  <h2>Controller zulassen? / Allow controller?</h2>
+  <p>Die folgende Seite möchte den StreamAnalyzer-Helfer auf diesem PC für die Wiedergabe nutzen.
+     Nur zustimmen, wenn das Ihr Align Controller ist.<br>
+     <span class="muted">The following site wants to use the StreamAnalyzer helper on this PC for playback.
+     Only allow it if it is your Align Controller.</span></p>
+  <p><code id="origin"></code></p>
+  <div id="msg" class="err"></div>
+  <div class="row">
+    <button id="no" class="tb">Abbrechen / Cancel</button>
+    <div class="spacer"></div>
+    <button id="yes" class="primary">Zulassen / Allow</button>
+  </div>
+</div>
+</body>
+</html>

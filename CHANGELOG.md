@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.1.0 – 2026-12-21
+
+Erste Version.
+
+- Docker-Image (Benutzer/Gruppe 10001) und `.app`-Datei per `build-app.sh` (`--prebuilt` ohne Paketquellen), `app.json`.
+
+- Multiview im Browser mit 1, 2, 4 oder 6 Fenstern, je Fenster Quelle, Start/Stopp, Ton an/aus,
+  Lautstärke, Details/Messwerte, Vollbild und Pegelanzeige.
+- Helfer für den PC des Nutzers: Empfang mit FFmpeg (SRT, RTP, UDP/Multicast, RTSP, HLS, Dateien) direkt
+  von der Quelle, Weitergabe an den Browser über 127.0.0.1, Dekodierung per WebCodecs auf der GPU;
+  Ersatzweg mit lokaler FFmpeg-Dekodierung (mit Hardware-Beschleunigung, wenn verfügbar).
+- Controller-Modus für den Align Controller: Anmeldung, Quellen, Layouts je Benutzer, zentrales
+  Ereignisprotokoll, Download des Helfers. Keine Mediendaten über den Controller.
+- Stream-Analyse: Aussetzer, beschädigte Pakete, Zeitsprünge, Dekodierfehler, Schwarzbild, Standbild,
+  Stille, Übersteuerung, Bitratenabfall, Auflösungswechsel; optional TSDuck (Continuity, PCR-Jitter).
+- Kommandozeile: `probe`, `analyze`, `ts-check` (eigener TR-101-290-Prüfer).
+- Protokoll als JSON-Zeilen (Helfer und Controller), Anzeige, Filter und CSV-Export in der Oberfläche.

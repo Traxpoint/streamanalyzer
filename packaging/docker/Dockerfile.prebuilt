@@ -1,0 +1,14 @@
+# Image aus einem bereits gebauten Programm (ohne Paketquellen im Build):
+# Programm + seine FFmpeg-Bibliotheken liegen in packaging/docker/rootfs (siehe build-app.sh).
+# Basis passend zum Build-System: Ubuntu 24.04.
+FROM ubuntu:24.04
+RUN groupadd --system --gid 10001 streamanalyzer && useradd --system --uid 10001 --gid 10001 --home /data streamanalyzer \
+    && mkdir -p /data && chown 10001 /data
+COPY rootfs/ /
+ENV LD_LIBRARY_PATH=/opt/stream-analyzer/lib DATA_DIR=/data LISTEN=0.0.0.0:8443 TLS_MODE=https
+USER 10001
+VOLUME /data
+EXPOSE 8443
+HEALTHCHECK --interval=30s --timeout=5s CMD ["/usr/local/bin/stream-analyzer", "--version"]
+ENTRYPOINT ["/usr/local/bin/stream-analyzer"]
+CMD ["serve"]

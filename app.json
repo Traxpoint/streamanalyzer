@@ -1,0 +1,27 @@
+{
+  "name": "stream-analyzer",
+  "displayName": "StreamAnalyzer",
+  "version": "0.1.0",
+  "description": "Multiview-Player (bis 6 Fenster) und Stream-Analyse für AV-over-IP. Der Controller liefert nur Oberfläche, Anmeldung, Quellen und Protokoll; die Mediendaten laufen direkt von der Quelle zum PC des Nutzers.",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/Traxpoint/stream-analyzer",
+  "architectures": ["amd64"],
+  "image": "stream-analyzer:0.1.0",
+  "command": ["serve"],
+  "ports": [
+    { "container": 8443, "protocol": "tcp", "description": "Weboberfläche (HTTPS; HTTP bei TLS_MODE=off)" }
+  ],
+  "volumes": [
+    { "container": "/data", "description": "Benutzer (auth.json), Quellen (sources.json), Layouts (layouts/), Ereignisprotokoll (events/, 30 Tage), TLS-Zertifikat (tls/), eigene Helfer-Downloads (downloads/)" }
+  ],
+  "environment": [
+    { "name": "LISTEN", "default": "0.0.0.0:8443", "description": "Adresse und Port der Weboberfläche" },
+    { "name": "TLS_MODE", "default": "https", "description": "https = HTTPS (selbstsigniert oder TLS_CERT/TLS_KEY), off = nur HTTP (nur hinter einem TLS-Proxy)" },
+    { "name": "TLS_CERT", "default": "", "description": "Pfad zu eigenem PEM-Zertifikat (leer = selbstsigniert in /data/tls/)" },
+    { "name": "TLS_KEY", "default": "", "description": "Pfad zum PEM-Privatschlüssel zu TLS_CERT" },
+    { "name": "DATA_DIR", "default": "/data", "description": "Datenverzeichnis" },
+    { "name": "HELPER_URL", "default": "http://127.0.0.1:8765", "description": "Adresse des Helfers auf dem PC des Nutzers aus Sicht des Browsers" }
+  ],
+  "healthcheck": { "command": ["/usr/local/bin/stream-analyzer", "--version"] },
+  "user": "10001:10001"
+}
