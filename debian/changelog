@@ -1,0 +1,7 @@
+stream-analyzer (0.2.3) unstable; urgency=medium
+
+  * Debian package following Debian policy: helper, controller, browser
+    extension, native messaging host for Chromium and Firefox, manual page.
+  * Installers for Windows 10/11 (MSI) and macOS (pkg).
+
+ -- Traxpoint <6563734+Traxpoint@users.noreply.github.com>  Mon, 21 Dec 2026 20:00:00 +0100

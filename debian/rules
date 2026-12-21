@@ -1,0 +1,46 @@
+#!/usr/bin/make -f
+# StreamAnalyzer – Debian-Paket. Rust wird mit cargo gebaut (Abhängigkeiten fest über Cargo.lock).
+
+export DH_VERBOSE = 1
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export CARGO_HOME = $(CURDIR)/debian/cargo-home
+export CARGO_TARGET_DIR = $(CURDIR)/target
+# Release-Profil entfernt sonst die Symbole selbst; das übernimmt dh_strip (dbgsym-Paket)
+export CARGO_PROFILE_RELEASE_STRIP = false
+export CARGO_PROFILE_RELEASE_DEBUG = line-tables-only
+export RUSTFLAGS = -C link-arg=-Wl,-z,relro,-z,now
+
+PKG = debian/stream-analyzer
+BIN = $(CARGO_TARGET_DIR)/release/stream-analyzer
+NMH = de.traxpoint.streamanalyzer.json
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	cargo build --release --locked
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	cargo test --release --locked
+endif
+
+override_dh_auto_install:
+	install -D -m 0755 $(BIN) $(PKG)/usr/bin/stream-analyzer
+	# Native Messaging systemweit: Chromium (Debian) und Firefox; das Programm erkennt den Aufruf selbst
+	install -d $(PKG)/etc/chromium/native-messaging-hosts $(PKG)/usr/lib/mozilla/native-messaging-hosts
+	$(BIN) native-manifest --path /usr/bin/stream-analyzer > $(PKG)/etc/chromium/native-messaging-hosts/$(NMH)
+	$(BIN) native-manifest --path /usr/bin/stream-analyzer --firefox > $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
+	chmod 0644 $(PKG)/etc/chromium/native-messaging-hosts/$(NMH) $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
+	# Browser-Erweiterung zum Laden als „entpackte Erweiterung“ (Chrome/Chromium/Edge)
+	install -d $(PKG)/usr/share/stream-analyzer
+	cp -r extension $(PKG)/usr/share/stream-analyzer/extension
+	find $(PKG)/usr/share/stream-analyzer -type f -exec chmod 0644 {} +
+
+override_dh_auto_clean:
+	rm -rf target debian/cargo-home
+
+override_dh_dwz:
+	# Rust-Programme enthalten kein DWARF, das dwz verkleinern könnte

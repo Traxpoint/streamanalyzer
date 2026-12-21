@@ -1,0 +1,40 @@
+Source: stream-analyzer
+Section: video
+Priority: optional
+Maintainer: Traxpoint <6563734+Traxpoint@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cargo (>= 1.88) | rustup,
+               clang,
+               libclang-dev,
+               pkgconf,
+               libavcodec-dev,
+               libavformat-dev,
+               libavutil-dev,
+               libswresample-dev,
+               libswscale-dev,
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/Traxpoint/streamanalyzer
+Vcs-Browser: https://github.com/Traxpoint/streamanalyzer
+Vcs-Git: https://github.com/Traxpoint/streamanalyzer.git
+
+Package: stream-analyzer
+Architecture: any
+Depends: ${misc:Depends}, ${shlibs:Depends},
+Recommends: chromium | firefox-esr | firefox,
+Suggests: tsduck,
+Description: multiview player and stream analyser for AV-over-IP
+ StreamAnalyzer shows up to six live video streams (SRT, RTP, UDP multicast,
+ RTSP, HLS) side by side in the web browser and checks them continuously for
+ faults: stalls, corrupt packets, discontinuities, decode errors, black and
+ frozen pictures, silence, clipping and bitrate drops. MPEG-TS can
+ additionally be checked against ETR 290 with TSDuck.
+ .
+ This package contains the helper that runs on the viewing PC. It receives
+ the streams directly from the source with FFmpeg and hands them to the
+ browser over the loopback interface, where they are decoded on the GPU via
+ WebCodecs. The same program also provides the controller web interface
+ ("stream-analyzer serve").
+ .
+ The browser extension for Chromium and Firefox is included; the native
+ messaging host is registered system-wide for Chromium and Firefox.

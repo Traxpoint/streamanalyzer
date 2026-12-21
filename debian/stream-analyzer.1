@@ -1,0 +1,90 @@
+.TH STREAM-ANALYZER 1 "December 2026" "stream-analyzer 0.2.3" "User Commands"
+.SH NAME
+stream-analyzer \- multiview player and stream analyser for AV-over-IP
+.SH SYNOPSIS
+.B stream-analyzer
+.I command
+.RI [ options ]
+.SH DESCRIPTION
+.B stream-analyzer
+shows up to six live video streams side by side in the web browser and
+checks them for faults. The
+.B helper
+runs on the viewing PC and receives the streams directly from the source with
+FFmpeg; the browser decodes them on the GPU (WebCodecs). The
+.B controller
+provides the web interface, sign-in, source list and central log, and never
+touches media data.
+.SH COMMANDS
+.TP
+.B helper \fR[\fB\-\-listen\fR \fIaddr\fR] [\fB\-\-allow\-origin\fR \fIurl\fR] [\fB\-\-open\fR]
+Run the helper on 127.0.0.1:8765. Only controllers given with
+.B \-\-allow\-origin
+or allowed later (pairing page, browser extension) may use it.
+.TP
+.B serve \fR[\fB\-\-listen\fR \fIaddr\fR] [\fB\-\-data\-dir\fR \fIdir\fR] [\fB\-\-tls\-mode\fR \fBhttps\fR|\fBoff\fR]
+Run the controller web interface (default 0.0.0.0:8443, HTTPS with a
+self\-signed certificate unless
+.B TLS_CERT
+and
+.B TLS_KEY
+are set).
+.TP
+.B healthcheck
+Exit 0 if the local controller answers
+.I /healthz
+(used by the container HEALTHCHECK).
+.TP
+.B native\-install \fR[\fB\-\-uninstall\fR] [\fB\-\-chrome\-id\fR \fIid\fR] [\fB\-\-firefox\-id\fR \fIid\fR]
+Register the native messaging host for the current user in Google Chrome,
+Microsoft Edge, Brave, Vivaldi, Chromium and Firefox. This package already
+registers it system\-wide for Chromium and Firefox; run this once for Google
+Chrome or Microsoft Edge.
+.TP
+.B probe \fIurl\fR
+Open a source and print its streams as JSON.
+.TP
+.B analyze \fIurl\fR [\fB\-\-seconds\fR \fIn\fR]
+Analyse a source for
+.I n
+seconds and print a report with all findings as JSON.
+.TP
+.B ts\-check \fIfile\fR|\fBudp://\fR... [\fB\-\-seconds\fR \fIn\fR]
+Check an MPEG\-TS file or UDP stream against TR 101 290 (priority 1 and
+CRC/PCR checks).
+.SH ENVIRONMENT
+.TP
+.B SA_LISTEN, SA_ALLOW_ORIGINS, SA_CONFIG_DIR
+Helper address, allowed controllers (comma separated), configuration directory
+(default
+.IR ~/.config/stream\-analyzer ).
+.TP
+.B SA_HWACCEL
+.B off
+disables hardware decoding in the helper.
+.TP
+.B SA_TSDUCK, SA_TSP, SA_PCR_JITTER_US
+TSDuck usage, path to
+.BR tsp ,
+PCR jitter threshold in microseconds.
+.TP
+.B LISTEN, DATA_DIR, HELPER_URL, TLS_MODE, TLS_CERT, TLS_KEY
+Controller settings.
+.SH FILES
+.TP
+.I ~/.config/stream\-analyzer/helper.json
+Controllers allowed in the helper.
+.TP
+.I ~/.config/stream\-analyzer/logs/analysis\-YYYY\-MM\-DD.jsonl
+Analysis log (kept for 30 days).
+.TP
+.I /usr/share/stream\-analyzer/extension
+Browser extension; load it as unpacked extension in Chromium, Chrome or Edge.
+.TP
+.I /usr/share/doc/stream\-analyzer/ANLEITUNG.md
+Full guide (German).
+.SH SEE ALSO
+.BR ffmpeg (1),
+.BR tsp (1)
+.SH AUTHOR
+Traxpoint. Licensed under the GNU General Public License, version 3 or later.

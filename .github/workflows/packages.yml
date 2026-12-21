@@ -1,0 +1,165 @@
+name: Pakete
+
+# Installationspakete für den Helfer:
+#   Debian (.deb, nach Debian-Regeln, geprüft mit lintian) – Debian 13 „trixie“, amd64
+#   Windows 10/11 (.msi, WiX 5) – x64
+#   macOS (.pkg) – aktuelle Version, Apple Silicon
+# Bei veröffentlichten Releases werden die Pakete an das Release gehängt.
+on:
+  release:
+    types: [published]
+  push:
+    branches: [packaging]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debian:
+    name: Debian (.deb)
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Werkzeuge
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl build-essential devscripts \
+            debhelper lintian rustup clang libclang-dev pkgconf \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev
+          rustup default stable
+      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory '*'
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY" src
+          cd src && git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+      - name: Paket bauen
+        working-directory: src
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          dpkg-buildpackage -us -uc -b
+          mkdir -p ../out && mv ../stream-analyzer_*.deb ../out/
+          ls -la ../out
+      - name: lintian
+        run: lintian --info --display-info --fail-on error out/stream-analyzer_*.deb
+      - name: Installationsprobe
+        run: |
+          apt-get install -y ./out/stream-analyzer_*_amd64.deb
+          stream-analyzer --version
+          test -f /usr/lib/mozilla/native-messaging-hosts/de.traxpoint.streamanalyzer.json
+          test -f /etc/chromium/native-messaging-hosts/de.traxpoint.streamanalyzer.json
+          test -f /usr/share/stream-analyzer/extension/manifest.json
+          # vom Browser gestartet: Status abfragen (4 Byte Länge + JSON)
+          printf '\x10\x00\x00\x00{"cmd":"status"}' | stream-analyzer chrome-extension://x/ | tail -c +5
+          cd out && for f in *.deb; do sha256sum "$f" > "$f.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian
+          path: out/*
+
+  windows:
+    name: Windows (.msi)
+    runs-on: windows-2022
+    env:
+      FFMPEG_VER: "7.1"
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: FFmpeg (shared, BtbN) und WiX
+        shell: pwsh
+        run: |
+          $name = "ffmpeg-n$env:FFMPEG_VER-latest-win64-gpl-shared-$env:FFMPEG_VER"
+          Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/$name.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath C:\
+          Move-Item "C:\$name" C:\ffmpeg
+          Get-ChildItem C:\ffmpeg\lib | Select-Object -First 20 | Format-Table Name
+          dotnet tool install --global wix --version 5.0.2
+          choco install pandoc -y --no-progress
+      - name: MSI bauen
+        shell: pwsh
+        env:
+          FFMPEG_DIR: C:\ffmpeg
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: |
+          $env:PATH = "C:\ffmpeg\bin;C:\Program Files\Pandoc;$env:PATH"
+          .\packaging\windows\build.ps1 -Out dist
+      - name: Probe (Programm, Native Messaging, Installation)
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\ffmpeg\bin;$env:PATH"
+          target\release\stream-analyzer.exe --version
+          $msi = Get-ChildItem dist\*.msi | Select-Object -First 1
+          $p = Start-Process msiexec -ArgumentList "/i `"$($msi.FullName)`" /qn /l*v install.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; throw "Installation fehlgeschlagen: $($p.ExitCode)" }
+          & "C:\Program Files\StreamAnalyzer\stream-analyzer.exe" --version
+          Get-ItemProperty "HKLM:\SOFTWARE\Google\Chrome\NativeMessagingHosts\de.traxpoint.streamanalyzer"
+          Get-Content "C:\Program Files\StreamAnalyzer\native-messaging\de.traxpoint.streamanalyzer.json"
+          $p = Start-Process msiexec -ArgumentList "/x `"$($msi.FullName)`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  macos:
+    name: macOS (.pkg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Homebrew
+        run: brew install ffmpeg pkg-config dylibbundler
+      - name: pkg bauen
+        run: packaging/macos/build-pkg.sh
+      - name: Probe (Installation)
+        run: |
+          sudo installer -pkg dist/*.pkg -target /
+          stream-analyzer --version
+          ls "/Library/Google/Chrome/NativeMessagingHosts/"
+          # ohne Homebrew-Pfade starten können
+          env DYLD_FALLBACK_LIBRARY_PATH=/nonexistent /usr/local/lib/stream-analyzer/stream-analyzer probe --help >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*.pkg*
+
+  release:
+    name: An das Release hängen
+    if: github.event_name == 'release'
+    needs: [debian, windows, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pkgs
+          merge-multiple: true
+      - name: Hochladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la pkgs
+          gh release upload "${{ github.event.release.tag_name }}" pkgs/* --repo "$GITHUB_REPOSITORY" --clobber

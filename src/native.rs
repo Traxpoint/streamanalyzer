@@ -27,6 +27,19 @@ pub const CHROME_ID: &str = "ndjmmecabalcinkdkamjpjgdkdmhjmaf";
 /// Größte Nachricht, die der Browser an den Host schickt (Chrome erlaubt bis 4 GB, wir nicht)
 const MAX_IN: u32 = 64 * 1024;
 
+/// Wurde das Programm vom Browser als Native-Messaging-Host gestartet (ohne Unterbefehl)?
+pub fn invoked_by_browser(args: &[String]) -> bool {
+    match args.first() {
+        Some(a) if a.starts_with("chrome-extension://") => true,
+        // Firefox: <Pfad zum Manifest> <Erweiterungs-ID>
+        Some(a) => {
+            a.ends_with(&format!("{HOST_NAME}.json"))
+                && args.get(1).is_some_and(|i| i.contains('@'))
+        }
+        None => false,
+    }
+}
+
 // ---------- Protokoll ----------
 
 pub fn read_msg(r: &mut impl Read) -> Result<Option<Value>> {
@@ -403,13 +416,14 @@ fn write_launcher(dir: &Path) -> Result<PathBuf> {
     }
     #[cfg(windows)]
     {
-        let p = dir.join("native-host.bat");
-        let exe = exe
-            .to_string_lossy()
-            .trim_start_matches(r"\\?\")
-            .to_string();
-        std::fs::write(&p, format!("@echo off\r\n\"{exe}\" native-host %*\r\n"))?;
-        Ok(p)
+        // Der Browser startet das Programm direkt (kein .bat → kein Konsolenfenster);
+        // es erkennt den Aufruf an den Argumenten (invoked_by_browser).
+        let _ = dir;
+        Ok(PathBuf::from(
+            exe.to_string_lossy()
+                .trim_start_matches(r"\\?\")
+                .to_string(),
+        ))
     }
 }
 
@@ -544,6 +558,23 @@ pub fn chrome_id_from_key(der: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn browser_invocation() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(invoked_by_browser(&v(&["chrome-extension://abc/"])));
+        assert!(invoked_by_browser(&v(&[
+            "chrome-extension://abc/",
+            "--parent-window=0"
+        ])));
+        assert!(invoked_by_browser(&v(&[
+            "/usr/lib/mozilla/native-messaging-hosts/de.traxpoint.streamanalyzer.json",
+            "streamanalyzer@traxpoint.de"
+        ])));
+        assert!(!invoked_by_browser(&v(&["helper"])));
+        assert!(!invoked_by_browser(&v(&["probe", "x.json"])));
+        assert!(!invoked_by_browser(&v(&[])));
+    }
 
     #[test]
     fn framing_roundtrip() {

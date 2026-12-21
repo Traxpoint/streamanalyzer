@@ -93,6 +93,16 @@ enum Cmd {
         #[arg(long = "firefox-id")]
         firefox_id: Vec<String>,
     },
+    /// Host-Manifest für Native Messaging ausgeben (für Installationspakete)
+    #[command(hide = true)]
+    NativeManifest {
+        /// Pfad des Programms, das der Browser starten soll
+        #[arg(long)]
+        path: String,
+        /// Manifest für Firefox statt Chrome/Edge/Chromium
+        #[arg(long)]
+        firefox: bool,
+    },
     /// Quelle mit FFmpeg öffnen und Ströme als JSON ausgeben
     Probe { url: String },
     /// Quelle eine Zeit lang analysieren und Bericht + Ereignisse als JSON ausgeben
@@ -119,6 +129,12 @@ fn main() -> Result<()> {
         .init();
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
+    // Direkter Aufruf durch den Browser (Manifest zeigt auf das Programm selbst, ohne Startskript):
+    // Chrome/Edge übergeben "chrome-extension://<id>/", Firefox den Pfad des Manifests + die ID.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if native::invoked_by_browser(&args) {
+        return native::run(&args);
+    }
     let cli = Cli::parse();
     match cli.cmd {
         Cmd::Helper {
@@ -160,6 +176,16 @@ fn main() -> Result<()> {
             chrome_id,
             firefox_id,
         } => native::install(uninstall, chrome_id, firefox_id),
+        Cmd::NativeManifest { path, firefox } => {
+            let m = native::manifest(
+                std::path::Path::new(&path),
+                firefox,
+                &[native::CHROME_ID.to_string()],
+                &[native::FIREFOX_ID.to_string()],
+            );
+            println!("{}", serde_json::to_string_pretty(&m)?);
+            Ok(())
+        }
         Cmd::Probe { url } => {
             let url = local_path(url);
             println!("{}", serde_json::to_string_pretty(&media::probe(&url)?)?);
