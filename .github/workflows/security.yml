@@ -14,7 +14,15 @@ jobs:
   audit:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --no-checkout --filter=blob:none "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo install cargo-audit --locked
       - run: cargo audit

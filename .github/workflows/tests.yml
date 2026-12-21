@@ -21,7 +21,15 @@ jobs:
     name: Format + Clippy
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --no-checkout --filter=blob:none "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
       - name: FFmpeg-Entwicklungspakete
         run: sudo apt-get update && sudo apt-get install -y pkg-config clang libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
       # feste Version: neue Clippy-Regeln kommen mit jeder Rust-Version; bewusst anheben
@@ -36,7 +44,15 @@ jobs:
     name: Unit-Tests + Analyse mit echten Strömen
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --no-checkout --filter=blob:none "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
       - name: FFmpeg
         run: sudo apt-get update && sudo apt-get install -y pkg-config clang ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
       - uses: dtolnay/rust-toolchain@stable
@@ -54,7 +70,15 @@ jobs:
     name: Container-Image bauen
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --no-checkout --filter=blob:none "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
       - run: docker build -t stream-analyzer:ci .
       - name: Probestart
         run: |
