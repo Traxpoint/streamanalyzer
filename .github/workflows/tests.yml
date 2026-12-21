@@ -45,6 +45,10 @@ jobs:
       - run: cargo build --locked
       - name: Ende-zu-Ende (Datei mit absichtlichen CC-Fehlern)
         run: test/e2e-analyze.sh target/debug/stream-analyzer
+      - name: Browser-Erweiterung prüfen und packen
+        run: |
+          for f in extension/*.js static/*.js; do node --check "$f"; done
+          packaging/extension/build.sh /tmp/ext
 
   container:
     name: Container-Image bauen

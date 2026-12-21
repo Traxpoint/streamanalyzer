@@ -13,6 +13,7 @@ mod controller;
 mod fsutil;
 mod helper;
 mod media;
+mod native;
 mod proto;
 mod sync;
 mod tls;
@@ -66,6 +67,24 @@ enum Cmd {
         #[arg(long, env = "TLS_KEY")]
         tls_key: Option<PathBuf>,
     },
+    /// Native-Messaging-Host für die Browser-Erweiterung (wird vom Browser gestartet)
+    NativeHost {
+        /// Vom Browser angehängte Angaben (Origin der Erweiterung bzw. Manifest-Pfad)
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
+        browser_args: Vec<String>,
+    },
+    /// Native-Messaging-Host für Chrome, Edge, Chromium und Firefox einrichten
+    NativeInstall {
+        /// Einträge wieder entfernen
+        #[arg(long)]
+        uninstall: bool,
+        /// Weitere Chrome/Edge-Erweiterungs-ID zulassen (z. B. aus dem Chrome Web Store)
+        #[arg(long = "chrome-id")]
+        chrome_id: Vec<String>,
+        /// Weitere Firefox-Erweiterungs-ID zulassen
+        #[arg(long = "firefox-id")]
+        firefox_id: Vec<String>,
+    },
     /// Quelle mit FFmpeg öffnen und Ströme als JSON ausgeben
     Probe { url: String },
     /// Quelle eine Zeit lang analysieren und Bericht + Ereignisse als JSON ausgeben
@@ -88,6 +107,7 @@ fn main() -> Result<()> {
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .with_writer(std::io::stderr)
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
@@ -119,6 +139,12 @@ fn main() -> Result<()> {
                 tls_key,
             }))
         }
+        Cmd::NativeHost { browser_args } => native::run(&browser_args),
+        Cmd::NativeInstall {
+            uninstall,
+            chrome_id,
+            firefox_id,
+        } => native::install(uninstall, chrome_id, firefox_id),
         Cmd::Probe { url } => {
             let url = local_path(url);
             println!("{}", serde_json::to_string_pretty(&media::probe(&url)?)?);

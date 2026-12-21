@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img src="icons/icon-32.png" alt="" width="20" height="20">
+  <h1 data-i18n="name"></h1>
+</header>
+<section id="state-box">
+  <div class="row"><span data-i18n="helper"></span>: <b id="state">…</b><span id="ver" class="muted"></span></div>
+  <div class="row buttons">
+    <button id="start" class="primary" data-i18n="start"></button>
+    <button id="stop" data-i18n="stop"></button>
+  </div>
+  <div id="install" class="hint hidden">
+    <p data-i18n="installHint"></p>
+    <code>./install-browser.sh</code>
+  </div>
+  <p id="err" class="err"></p>
+</section>
+<section>
+  <h2 data-i18n="controllers"></h2>
+  <ul id="list"></ul>
+  <form id="add">
+    <input id="origin" type="url" required spellcheck="false">
+    <button class="primary" data-i18n="add"></button>
+  </form>
+</section>
+<script src="popup.js"></script>
+</body>
+</html>

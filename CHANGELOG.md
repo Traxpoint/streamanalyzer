@@ -1,5 +1,13 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Browser-Erweiterung für Chrome, Edge und Firefox (`extension/`): startet und beendet den Helfer über
+  Native Messaging, verwaltet zugelassene Controller; die Controller-Seite startet den Helfer selbst.
+- `stream-analyzer native-host` und `native-install [--uninstall] [--chrome-id] [--firefox-id]`,
+  `install-browser.sh` im Helfer-Paket, Erweiterungs-Pakete unter den Downloads des Controllers.
+- Helfer: übernimmt Änderungen an `helper.json` ohne Neustart; `/api/shutdown` mit Schlüssel aus `helper.token`.
+
 ## 0.1.0 – 2026-12-21
 
 Erste Version.

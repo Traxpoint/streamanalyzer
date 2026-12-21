@@ -6,7 +6,7 @@
 
 FROM ubuntu:24.04 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl build-essential pkg-config clang \
+      ca-certificates curl build-essential pkg-config clang zip jq \
       libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
     && rm -rf /var/lib/apt/lists/*
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
@@ -18,7 +18,10 @@ COPY static static
 RUN cargo build --release --locked
 # Helfer-Paket für Linux-PCs: Programm + FFmpeg-Bibliotheken (unabhängig von der FFmpeg-Version des PCs)
 COPY packaging/helper packaging/helper
-RUN packaging/helper/make-tarball.sh target/release/stream-analyzer /out
+COPY packaging/extension packaging/extension
+COPY extension extension
+RUN packaging/helper/make-tarball.sh target/release/stream-analyzer /out \
+    && packaging/extension/build.sh /out
 
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends \

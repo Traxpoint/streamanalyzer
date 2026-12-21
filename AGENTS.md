@@ -14,7 +14,11 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - Streams werden mit FFmpeg (und optional TSDuck) analysiert, Auffälligkeiten werden protokolliert.
 
 ## Aufbau (src/)
-- `main.rs` CLI: `helper`, `serve`, `probe`, `analyze`, `ts-check`.
+- `main.rs` CLI: `helper`, `serve`, `native-host`, `native-install`, `probe`, `analyze`, `ts-check`.
+- `native.rs` Native Messaging für die Browser-Erweiterung (stdout nur Protokoll!): `status`, `start` (Helfer
+  losgelöst starten), `stop` (`/api/shutdown` + `helper.token`), `allow`/`remove`/`origins` (`helper.json`).
+  `native-install` schreibt Startskript + Host-Manifeste (Linux/macOS Ordner, Windows Registry HKCU).
+  `CHROME_ID` muss zum `key` in `extension/manifest.json` passen (Test).
 - `helper.rs` Helfer-Webserver (axum): nur 127.0.0.1, Host-Prüfung (DNS-Rebinding), Origin-Liste
   (`--allow-origin`, `SA_ALLOW_ORIGINS`, `helper.json` über `/pair`), `/ws` je Fenster (MAX_SESSIONS 6),
   `/api/hello` (für fremde Origins nur `allowed:false`), `/api/log*`. CORS + `Access-Control-Allow-Private-Network`.
@@ -50,6 +54,13 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `app.js` Raster 1/2/4/6, Anmeldung, Helfer-Prüfung + Banner (Download, Zulassen), Quellen-Dialog, Protokoll
   (Filter, gespeichertes laden, CSV mit Formel-Schutz), Ereignisse an den Controller (alle 2 s, max. 200).
 - `i18n.js` Deutsch + Englisch – neue Texte immer in beiden Sprachen. Symbole als eigene SVG (keine Emojis).
+
+## Browser-Erweiterung (extension/)
+- MV3 für Chrome/Edge (Service Worker) und Firefox ≥ 128 (`background.scripts`), Texte in `_locales/de|en`.
+- `background.js` Native Messaging + Controller-Liste; Brückenskript `content.js` nur für zugelassene Origins
+  (dynamisch registriert, Host-Muster ohne Port, Origin wird je Nachricht geprüft), Seiten nur `status`/`start`.
+- `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst.
+- Pakete: `packaging/extension/build.sh` (chromium.zip mit `key`, firefox.zip ohne).
 
 ## Tests
 - `cargo test` (Unit-Tests inkl. TS-Testströme, Analyzer, Auth, Origins, URL-Prüfung).

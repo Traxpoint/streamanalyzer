@@ -53,6 +53,15 @@ docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa
 Sign in with `admin` / `password` and set your own password. Without `--allow-origin` the UI offers
 **“Allow this controller in the helper”**. Settings and security details: see the German [README](README.md).
 
+### Browser extension (Chrome, Edge, Firefox)
+
+The extension starts and stops the helper via **native messaging** and manages allowed controllers; the
+controller page then starts the helper by itself. It does not receive streams (browsers do not let extensions
+open UDP/SRT/RTSP or run FFmpeg), so the helper is still needed. Run `./install-browser.sh` once from the
+helper package, load `stream-analyzer-extension-<version>-chromium.zip` unpacked in Chrome/Edge (fixed ID
+`ndjmmecabalcinkdkamjpjgdkdmhjmaf`) or the signed Firefox build (`streamanalyzer@traxpoint.de`), then allow
+the controller address in the extension popup.
+
 ## License
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). FFmpeg (LGPL/GPL) is linked dynamically via ffmpeg-next (WTFPL);

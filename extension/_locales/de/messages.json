@@ -1,0 +1,62 @@
+{
+ "name": {
+  "message": "StreamAnalyzer Helfer"
+ },
+ "description": {
+  "message": "Startet den StreamAnalyzer-Helfer auf diesem PC. Die Ströme laufen direkt von der Quelle zum PC, nie über den Controller."
+ },
+ "helper": {
+  "message": "Helfer"
+ },
+ "running": {
+  "message": "läuft"
+ },
+ "stopped": {
+  "message": "gestoppt"
+ },
+ "notInstalled": {
+  "message": "nicht eingerichtet"
+ },
+ "start": {
+  "message": "Starten"
+ },
+ "stop": {
+  "message": "Beenden"
+ },
+ "sessions": {
+  "message": "Wiedergaben"
+ },
+ "controllers": {
+  "message": "Zugelassene Controller"
+ },
+ "noControllers": {
+  "message": "Noch kein Controller zugelassen."
+ },
+ "add": {
+  "message": "Zulassen"
+ },
+ "addPlaceholder": {
+  "message": "https://align-controller:8443"
+ },
+ "remove": {
+  "message": "Entfernen"
+ },
+ "open": {
+  "message": "Öffnen"
+ },
+ "thisTab": {
+  "message": "Aktueller Tab"
+ },
+ "installHint": {
+  "message": "Der Helfer ist auf diesem PC noch nicht für den Browser eingerichtet. Helfer-Paket vom Controller laden, entpacken und einmal ausführen:"
+ },
+ "badOrigin": {
+  "message": "Ungültige Adresse. Erwartet z. B. https://align:8443"
+ },
+ "permDenied": {
+  "message": "Ohne Zugriff auf die Seite kann der Controller den Helfer nicht selbst starten. Die Zulassung im Helfer gilt trotzdem."
+ },
+ "hostVersion": {
+  "message": "Version"
+ }
+}

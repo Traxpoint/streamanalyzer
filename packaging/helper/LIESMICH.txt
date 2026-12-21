@@ -10,6 +10,15 @@ Start:
 
 Oder ohne --allow-origin starten und im Browser auf „Controller im Helfer zulassen“ klicken.
 
+Mit Browser-Erweiterung (empfohlen):
+  1. ./install-browser.sh  (einmal; richtet Chrome, Edge, Chromium, Brave, Vivaldi, Firefox ein)
+  2. Erweiterung installieren (Download auf dem Controller):
+     Chrome/Edge: ZIP entpacken, chrome://extensions → Entwicklermodus → „Entpackte Erweiterung laden“
+     Firefox: signierte Fassung installieren (siehe README)
+  3. Im Symbol der Erweiterung die Controller-Adresse zulassen.
+  Danach startet die Controller-Seite den Helfer selbst; Start/Stopp auch im Popup.
+  Entfernen: ./install-browser.sh --uninstall
+
 Optional: TSDuck (https://tsduck.io) installieren – dann prüft der Helfer MPEG-TS über UDP/RTP
 zusätzlich auf Continuity-Fehler und PCR-Jitter.
 

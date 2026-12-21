@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "short_name": "StreamAnalyzer",
+  "version": "0.1.0",
+  "description": "__MSG_description__",
+  "default_locale": "de",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxMJk7p6zrVklbpndOZXHdAhOfUaWwIUAoQCO3vTrP0Z2mlcPQPRBc7Jum4dGwKu+6wODGj/HjlfLDKSLGGFAUSC3JMw/hNegrJlqoDDGJTWLQOmuVBX3CVwe+Mumx1jvwrn1T8J8aYv7wYUJd0x5vlE4RInRo58zXmOXcXPqNzJuT/suaikKZx1UXjNRLJz94XI+GncdWSQcQiMsD71sycO5+cdSTif8ccKb/7E+N5GB0x+L0xCBnSu/l91JkHb4LZUhQK5IvX+OG57uWXHIMZ7u+HaOjvh/sTGLpT9KJgSl8S9KIJFK5vdG6opiOXU/05vcc8rzn3e6AcrPWWLUpwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "scripting",
+    "activeTab"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "__MSG_name__",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "streamanalyzer@traxpoint.de",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

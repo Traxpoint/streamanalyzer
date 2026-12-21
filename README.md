@@ -122,6 +122,30 @@ Bestätigungsseite des Helfers, nach dem Zulassen ist der Controller dauerhaft e
 
 Optional **TSDuck** installieren (https://tsduck.io) für die zusätzliche MPEG-TS-Prüfung.
 
+### Browser-Erweiterung (Chrome, Edge, Firefox)
+
+Die Erweiterung ist die bequeme Bedienung für den Helfer: Sie startet und beendet ihn über **Native Messaging**
+und lässt Controller zu. Die Controller-Seite startet den Helfer dann selbst, sobald er gebraucht wird.
+Die Erweiterung empfängt keine Ströme – das macht weiterhin der Helfer, direkt von der Quelle. Browser dürfen
+Erweiterungen weder UDP/SRT/RTSP empfangen noch FFmpeg ausführen lassen; deshalb bleibt der Helfer nötig.
+
+1. Helfer-Paket entpacken und einmal `./install-browser.sh` ausführen (`stream-analyzer native-install`).
+   Das richtet den Host `de.traxpoint.streamanalyzer` für Chrome, Edge, Chromium, Brave, Vivaldi und Firefox ein.
+2. Erweiterung installieren (Download auf dem Controller):
+   * **Chrome/Edge:** `stream-analyzer-extension-<version>-chromium.zip` entpacken, `chrome://extensions`
+     (bzw. `edge://extensions`) → Entwicklermodus → „Entpackte Erweiterung laden“. Feste ID
+     `ndjmmecabalcinkdkamjpjgdkdmhjmaf`. Für die Verteilung im Unternehmen per Richtlinie
+     (`ExtensionInstallForcelist`) oder über den Chrome Web Store; eine andere ID mit
+     `native-install --chrome-id <id>` zulassen.
+   * **Firefox:** `…-firefox.zip` muss von Mozilla signiert werden (AMO, auch „nicht gelistet“); zum
+     Ausprobieren über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
+3. Im Symbol der Erweiterung die Adresse des Controllers zulassen und den Zugriff auf die Seite erlauben.
+
+Schutz: Nur zugelassene Controller-Seiten (Origin inkl. Port) erhalten das Brückenskript und dürfen nur
+„Status“ und „Starten“ auslösen; Zulassen, Entfernen und Beenden gehen nur aus dem Popup. Das Beenden des
+Helfers verlangt einen Schlüssel aus `helper.token` (nur für den Benutzer lesbar) und ist aus dem Browser
+heraus gesperrt. Entfernen: `./install-browser.sh --uninstall`.
+
 **Browser:** aktueller Chrome, Edge oder Firefox (WebCodecs). Chrome fragt ggf. einmal nach der Erlaubnis
 für den „Zugriff auf lokale Netzwerkgeräte“ – das ist die Verbindung zum Helfer auf `127.0.0.1`.
 
@@ -147,6 +171,8 @@ für den „Zugriff auf lokale Netzwerkgeräte“ – das ist die Verbindung zum
 * Controller: Login-Pflicht, PBKDF2-HMAC-SHA256 (600 000 Runden), erzwungener Passwortwechsel, Login-Bremse,
   Sitzungen nur gehasht, Cookies `HttpOnly`/`SameSite=Strict`/`Secure`, Origin-Prüfung bei schreibenden
   Anfragen, strenge CSP (die Seite darf nur mit dem Helfer auf `127.0.0.1` sprechen), HTTPS als Standard.
+* Erweiterung: Native-Host nur für die eigene Erweiterungs-ID, Seiten dürfen nur Status/Start, `/api/shutdown`
+  nur ohne Origin und mit Schlüssel.
 * Helfer: nur Loopback, Host-Header-Prüfung (DNS-Rebinding), Origin-Liste, Bestätigungsseite nicht einbettbar,
   Protokoll-Whitelist für FFmpeg (kein `concat:`, `pipe:` …), höchstens 6 Wiedergaben.
 * Siehe [SECURITY.md](SECURITY.md).

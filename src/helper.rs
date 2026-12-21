@@ -40,6 +40,11 @@ pub struct HelperState {
     pub listen: SocketAddr,
     pub config_path: PathBuf,
     pub config: Mutex<HelperConfig>,
+    /// Änderungszeit von helper.json beim letzten Laden (die Browser-Erweiterung ändert die
+    /// Datei über den Native-Host, der laufende Helfer übernimmt das ohne Neustart)
+    pub config_mtime: Mutex<Option<std::time::SystemTime>>,
+    /// Steuerschlüssel für /api/shutdown (liegt nur lesbar für den Benutzer in helper.token)
+    pub token: String,
     pub extra_origins: Vec<String>,
     pub sessions: AtomicUsize,
 }
@@ -54,7 +59,19 @@ impl HelperState {
         ]
     }
 
+    fn refresh_config(&self) {
+        let m = std::fs::metadata(&self.config_path)
+            .and_then(|m| m.modified())
+            .ok();
+        let mut last = lk(&self.config_mtime);
+        if *last != m {
+            *last = m;
+            *lk(&self.config) = fsutil::load_json(&self.config_path);
+        }
+    }
+
     fn origin_allowed(&self, origin: &str) -> bool {
+        self.refresh_config();
         let o = normalize_origin(origin);
         self.own_origins().contains(&o)
             || self.extra_origins.iter().any(|x| normalize_origin(x) == o)
@@ -268,8 +285,36 @@ async fn pair(
         return (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response();
     }
     *lk(&st.config) = cfg;
+    *lk(&st.config_mtime) = std::fs::metadata(&st.config_path)
+        .and_then(|m| m.modified())
+        .ok();
     tracing::info!("Controller zugelassen: {o}");
     Json(serde_json::json!({"ok": true, "origin": o})).into_response()
+}
+
+/// Beenden auf Wunsch des Native-Hosts. Nur ohne Origin (kein Browser) und mit dem
+/// Steuerschlüssel aus helper.token.
+async fn shutdown(State(st): State<Arc<HelperState>>, headers: HeaderMap) -> Response<Body> {
+    if headers.contains_key(header::ORIGIN) {
+        return (StatusCode::FORBIDDEN, "nicht aus dem Browser").into_response();
+    }
+    let given = headers
+        .get("x-sa-token")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if !ct_eq(given.as_bytes(), st.token.as_bytes()) {
+        return (StatusCode::FORBIDDEN, "falscher Schlüssel").into_response();
+    }
+    tracing::info!("Helfer wird beendet (Anforderung über die Browser-Erweiterung)");
+    tokio::spawn(async {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        std::process::exit(0);
+    });
+    Json(serde_json::json!({"ok": true})).into_response()
+}
+
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
 async fn ws(
@@ -415,10 +460,17 @@ pub async fn run(
     }
     let config_path = config_dir().join("helper.json");
     let config: HelperConfig = fsutil::load_json(&config_path);
+    let config_mtime = std::fs::metadata(&config_path)
+        .and_then(|m| m.modified())
+        .ok();
+    let token = crate::auth::random_hex(32);
+    fsutil::atomic_write(&config_dir().join("helper.token"), token.as_bytes())?;
     let st = Arc::new(HelperState {
         listen,
         config_path,
         config: Mutex::new(config),
+        config_mtime: Mutex::new(config_mtime),
+        token,
         extra_origins,
         sessions: AtomicUsize::new(0),
     });
@@ -439,6 +491,7 @@ pub async fn run(
         .route("/api/log", get(log_day))
         .route("/pair", get(pair_page))
         .route("/api/pair", post(pair))
+        .route("/api/shutdown", post(shutdown))
         .route("/ws", get(ws))
         .layer(middleware::from_fn_with_state(st.clone(), guard))
         .with_state(st.clone());

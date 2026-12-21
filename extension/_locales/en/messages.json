@@ -1,0 +1,62 @@
+{
+ "name": {
+  "message": "StreamAnalyzer Helper"
+ },
+ "description": {
+  "message": "Starts the StreamAnalyzer helper on this PC. Streams flow directly from the source to the PC, never via the controller."
+ },
+ "helper": {
+  "message": "Helper"
+ },
+ "running": {
+  "message": "running"
+ },
+ "stopped": {
+  "message": "stopped"
+ },
+ "notInstalled": {
+  "message": "not set up"
+ },
+ "start": {
+  "message": "Start"
+ },
+ "stop": {
+  "message": "Stop"
+ },
+ "sessions": {
+  "message": "Playbacks"
+ },
+ "controllers": {
+  "message": "Allowed controllers"
+ },
+ "noControllers": {
+  "message": "No controller allowed yet."
+ },
+ "add": {
+  "message": "Allow"
+ },
+ "addPlaceholder": {
+  "message": "https://align-controller:8443"
+ },
+ "remove": {
+  "message": "Remove"
+ },
+ "open": {
+  "message": "Open"
+ },
+ "thisTab": {
+  "message": "Current tab"
+ },
+ "installHint": {
+  "message": "The helper is not set up for the browser on this PC yet. Download the helper package from the controller, unpack it and run once:"
+ },
+ "badOrigin": {
+  "message": "Invalid address. Expected e.g. https://align:8443"
+ },
+ "permDenied": {
+  "message": "Without access to the page the controller cannot start the helper itself. The helper still allows it."
+ },
+ "hostVersion": {
+  "message": "Version"
+ }
+}

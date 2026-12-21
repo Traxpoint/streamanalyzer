@@ -146,6 +146,36 @@ function showPwChange() {
   };
 }
 
+// ---------- Browser-Erweiterung (optional) ----------
+// Ist die StreamAnalyzer-Erweiterung installiert und dieser Controller dort zugelassen, setzt ihr
+// Brückenskript data-sa-extension und beantwortet "status"/"start" über postMessage.
+const Ext = { seq: 0, pending: new Map(), autoTried: false };
+window.addEventListener("message", ev => {
+  if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
+  if (ev.data.sa === "ext-res" && Ext.pending.has(ev.data.id)) {
+    Ext.pending.get(ev.data.id)(ev.data.result || { ok: false });
+    Ext.pending.delete(ev.data.id);
+  } else if (ev.data.sa === "ext-hello" && !App.helperOk && App.mode === "controller") {
+    checkHelper();
+  }
+});
+function hasExtension() { return !!document.documentElement.dataset.saExtension; }
+function extCall(cmd, timeoutMs = 15000) {
+  return new Promise(resolve => {
+    const id = ++Ext.seq;
+    Ext.pending.set(id, resolve);
+    window.postMessage({ sa: "ext-req", id, cmd }, location.origin);
+    setTimeout(() => {
+      if (Ext.pending.delete(id)) resolve({ ok: false, error: "timeout" });
+    }, timeoutMs);
+  });
+}
+async function startViaExtension() {
+  const r = await extCall("start");
+  if (!r.ok) throw new Error(r.error || "start");
+  await checkHelper();
+}
+
 // ---------- Helfer ----------
 async function checkHelper() {
   const pill = $("#helper-state");
@@ -162,7 +192,13 @@ async function checkHelper() {
     App.helperOk = false;
     pill.textContent = t("helper.missing");
     pill.className = "pill bad";
-    if (App.mode === "controller") showHelperBanner(!!e.notAllowed);
+    if (App.mode !== "controller") return;
+    // Einmal von selbst über die Erweiterung starten, danach per Knopf
+    if (hasExtension() && !e.notAllowed && !Ext.autoTried) {
+      Ext.autoTried = true;
+      try { await startViaExtension(); return; } catch (_) { /* Banner zeigen */ }
+    }
+    showHelperBanner(!!e.notAllowed);
   }
 }
 
@@ -174,6 +210,17 @@ async function showHelperBanner(notAllowed) {
     const btn = el("button", "primary", t("helper.allow"));
     btn.onclick = () => window.open(App.helperUrl + "/pair?origin=" + encodeURIComponent(location.origin), "_blank", "noopener");
     b.append(btn);
+  } else if (hasExtension()) {
+    b.append(el("span", "", t("helper.ext") + " "));
+    const btn = el("button", "primary", t("helper.extstart"));
+    const msg = el("span", "err", "");
+    btn.onclick = async () => {
+      btn.disabled = true;
+      msg.textContent = "";
+      try { await startViaExtension(); } catch (err) { msg.textContent = err.message; }
+      btn.disabled = false;
+    };
+    b.append(btn, msg);
   } else {
     b.append(el("div", "", t("helper.install")));
     const files = await api("/api/downloads").catch(() => []);
@@ -188,7 +235,7 @@ async function showHelperBanner(notAllowed) {
     }
     const cmd = el("div", "cmd");
     cmd.append(el("span", "", t("helper.start") + " "), el("code", "", "stream-analyzer helper --allow-origin " + location.origin));
-    b.append(cmd);
+    b.append(cmd, el("div", "", t("helper.exthint")));
     const retry = el("button", "tb", t("helper.retry"));
     retry.onclick = checkHelper;
     b.append(retry);

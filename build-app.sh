@@ -35,6 +35,7 @@ if [ "${1:-}" = "--prebuilt" ]; then
     esac
   done
   packaging/helper/make-tarball.sh "$bin" "$root/opt/stream-analyzer/downloads" >/dev/null
+  packaging/extension/build.sh "$root/opt/stream-analyzer/downloads" >/dev/null
   echo "==> Baue Docker-Image ${IMAGE}:${VERSION} (vorgebaut) ..."
   docker build --platform linux/amd64 -f packaging/docker/Dockerfile.prebuilt \
     -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" packaging/docker
