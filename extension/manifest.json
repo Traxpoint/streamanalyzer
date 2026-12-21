@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "StreamAnalyzer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "__MSG_description__",
   "default_locale": "de",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxMJk7p6zrVklbpndOZXHdAhOfUaWwIUAoQCO3vTrP0Z2mlcPQPRBc7Jum4dGwKu+6wODGj/HjlfLDKSLGGFAUSC3JMw/hNegrJlqoDDGJTWLQOmuVBX3CVwe+Mumx1jvwrn1T8J8aYv7wYUJd0x5vlE4RInRo58zXmOXcXPqNzJuT/suaikKZx1UXjNRLJz94XI+GncdWSQcQiMsD71sycO5+cdSTif8ccKb/7E+N5GB0x+L0xCBnSu/l91JkHb4LZUhQK5IvX+OG57uWXHIMZ7u+HaOjvh/sTGLpT9KJgSl8S9KIJFK5vdG6opiOXU/05vcc8rzn3e6AcrPWWLUpwIDAQAB",

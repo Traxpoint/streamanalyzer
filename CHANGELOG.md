@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.2.0 – 2026-12-21
 
 - Browser-Erweiterung für Chrome, Edge und Firefox (`extension/`): startet und beendet den Helfer über
   Native Messaging, verwaltet zugelassene Controller; die Controller-Seite startet den Helfer selbst.

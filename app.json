@@ -1,12 +1,12 @@
 {
   "name": "stream-analyzer",
   "displayName": "StreamAnalyzer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Multiview-Player (bis 6 Fenster) und Stream-Analyse für AV-over-IP. Der Controller liefert nur Oberfläche, Anmeldung, Quellen und Protokoll; die Mediendaten laufen direkt von der Quelle zum PC des Nutzers.",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/Traxpoint/streamanalyzer",
   "architectures": ["amd64"],
-  "image": "stream-analyzer:0.1.0",
+  "image": "stream-analyzer:0.2.0",
   "command": ["serve"],
   "ports": [
     { "container": 8443, "protocol": "tcp", "description": "Weboberfläche (HTTPS; HTTP bei TLS_MODE=off)" }
