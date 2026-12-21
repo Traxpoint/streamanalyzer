@@ -36,6 +36,6 @@ USER 10001
 ENV DATA_DIR=/data LISTEN=0.0.0.0:8443 TLS_MODE=https
 VOLUME /data
 EXPOSE 8443
-HEALTHCHECK --interval=30s --timeout=5s CMD ["/bin/sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8443"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 CMD ["/usr/local/bin/stream-analyzer", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/stream-analyzer"]
 CMD ["serve"]

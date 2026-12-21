@@ -4,7 +4,7 @@ Diese Anleitung beschreibt die Einrichtung von Controller, Helfer und Browser-Er
 **macOS** und **Windows** mit **Chrome**, **Edge** und **Firefox**. Die Kurzfassung steht in der
 [Schnellanleitung](SCHNELLANLEITUNG.md).
 
-Stand: Version 0.2.1.
+Stand: Version 0.2.2.
 
 ## Inhalt
 
@@ -66,12 +66,12 @@ noch FFmpeg ausführen.
 
 ```bash
 # Variante A: aus der .app-Datei (Release-Anhang)
-docker load -i stream-analyzer-0.2.1.app
+docker load -i stream-analyzer-0.2.2.app
 # Variante B: aus der GitHub-Container-Registry (bei privatem Repository vorher: docker login ghcr.io)
-docker pull ghcr.io/traxpoint/stream-analyzer:0.2.1 && docker tag ghcr.io/traxpoint/stream-analyzer:0.2.1 stream-analyzer:0.2.1
+docker pull ghcr.io/traxpoint/stream-analyzer:0.2.2 && docker tag ghcr.io/traxpoint/stream-analyzer:0.2.2 stream-analyzer:0.2.2
 
 docker run -d --restart unless-stopped --name stream-analyzer \
-  -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.1
+  -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.2
 ```
 
 * Aufruf: `https://<adresse>:8443`. Das Zertifikat ist selbstsigniert; die Warnung einmal bestätigen oder ein
@@ -95,12 +95,12 @@ vorbereitet (siehe `HINWEIS-ALIGN-CONTROLLER.txt`).
 ### 3.1 Linux (fertiges Paket)
 
 1. In der Controller-Oberfläche oben auf **Downloads** bzw. im Hinweisbanner
-   `stream-analyzer-helper-0.2.1-linux-x86_64.tar.gz` laden (alternativ aus dem GitHub-Release).
+   `stream-analyzer-helper-0.2.2-linux-x86_64.tar.gz` laden (alternativ aus dem GitHub-Release).
 2. In einen festen Ordner entpacken (nicht im Download-Ordner liegen lassen, die Browser merken sich den Pfad):
    ```bash
    mkdir -p ~/Programme && cd ~/Programme
-   tar xzf ~/Downloads/stream-analyzer-helper-0.2.1-linux-x86_64.tar.gz
-   cd stream-analyzer-helper-0.2.1-linux-x86_64
+   tar xzf ~/Downloads/stream-analyzer-helper-0.2.2-linux-x86_64.tar.gz
+   cd stream-analyzer-helper-0.2.2-linux-x86_64
    ```
 3. Für die Browser einrichten (Browser vorher einmal gestartet haben):
    ```bash
@@ -124,7 +124,7 @@ FFmpeg (mit SRT, RIST, libva) ist im Paket enthalten; die FFmpeg-Version des Sys
 2. Bauen:
    ```bash
    git clone https://github.com/Traxpoint/streamanalyzer.git && cd streamanalyzer
-   git checkout v0.2.1
+   git checkout v0.2.2
    cargo build --release
    mkdir -p ~/Applications/StreamAnalyzer
    cp target/release/stream-analyzer ~/Applications/StreamAnalyzer/
@@ -154,7 +154,7 @@ neu bauen.
    $env:FFMPEG_DIR = "C:\ffmpeg"
    $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
    git clone https://github.com/Traxpoint/streamanalyzer.git; cd streamanalyzer
-   git checkout v0.2.1
+   git checkout v0.2.2
    cargo build --release
    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\StreamAnalyzer" | Out-Null
    Copy-Item target\release\stream-analyzer.exe, C:\ffmpeg\bin\*.dll "$env:LOCALAPPDATA\StreamAnalyzer\"
@@ -173,8 +173,8 @@ neu bauen.
 
 Die ZIP-Dateien stehen in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
 
-* `stream-analyzer-extension-0.2.1-chromium.zip` – Chrome und Edge (feste ID `ndjmmecabalcinkdkamjpjgdkdmhjmaf`)
-* `stream-analyzer-extension-0.2.1-firefox.zip` – Firefox (ID `streamanalyzer@traxpoint.de`)
+* `stream-analyzer-extension-0.2.2-chromium.zip` – Chrome und Edge (feste ID `ndjmmecabalcinkdkamjpjgdkdmhjmaf`)
+* `stream-analyzer-extension-0.2.2-firefox.zip` – Firefox (ID `streamanalyzer@traxpoint.de`)
 
 ### 4.1 Chrome (alle Systeme)
 
@@ -340,7 +340,7 @@ Bestätigungsseite des Helfers, danach ist der Controller dauerhaft eingetragen.
   Description=StreamAnalyzer Helfer
 
   [Service]
-  ExecStart=%h/Programme/stream-analyzer-helper-0.2.1-linux-x86_64/start-helper.sh
+  ExecStart=%h/Programme/stream-analyzer-helper-0.2.2-linux-x86_64/start-helper.sh
   Restart=on-failure
 
   [Install]

@@ -9,6 +9,6 @@ ENV LD_LIBRARY_PATH=/opt/stream-analyzer/lib DATA_DIR=/data LISTEN=0.0.0.0:8443 
 USER 10001
 VOLUME /data
 EXPOSE 8443
-HEALTHCHECK --interval=30s --timeout=5s CMD ["/usr/local/bin/stream-analyzer", "--version"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 CMD ["/usr/local/bin/stream-analyzer", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/stream-analyzer"]
 CMD ["serve"]

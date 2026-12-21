@@ -11,6 +11,7 @@ mod analysis;
 mod auth;
 mod controller;
 mod fsutil;
+mod health;
 mod helper;
 mod media;
 mod native;
@@ -66,6 +67,13 @@ enum Cmd {
         tls_cert: Option<PathBuf>,
         #[arg(long, env = "TLS_KEY")]
         tls_key: Option<PathBuf>,
+    },
+    /// Statusprüfung des Controllers (für den Docker-HEALTHCHECK): Exit 0, wenn /healthz "ok" liefert
+    Healthcheck {
+        #[arg(long, env = "LISTEN", default_value = "0.0.0.0:8443")]
+        listen: SocketAddr,
+        #[arg(long, env = "TLS_MODE", default_value = "https")]
+        tls_mode: String,
     },
     /// Native-Messaging-Host für die Browser-Erweiterung (wird vom Browser gestartet)
     NativeHost {
@@ -138,6 +146,13 @@ fn main() -> Result<()> {
                 tls_cert,
                 tls_key,
             }))
+        }
+        Cmd::Healthcheck { listen, tls_mode } => {
+            if let Err(e) = health::check(listen, tls_mode != "off") {
+                eprintln!("unhealthy: {e:#}");
+                std::process::exit(1);
+            }
+            Ok(())
         }
         Cmd::NativeHost { browser_args } => native::run(&browser_args),
         Cmd::NativeInstall {

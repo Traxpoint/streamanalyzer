@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 – 2026-12-21
+
+- Docker-Statusprüfung repariert: Der Container wurde als „unhealthy“ gemeldet, obwohl er lief
+  (`/dev/tcp` gibt es in `/bin/sh` unter Ubuntu nicht). Neuer Befehl `stream-analyzer healthcheck`
+  fragt `/healthz` über HTTPS bzw. HTTP ab; HEALTHCHECK in beiden Dockerfiles nutzt ihn.
+
 ## 0.2.1 – 2026-12-21
 
 - Hilfe in der App (F1 oder ?-Knopf): Überblick, Bedienung, Quellen, Messwerte, Analyse, Tastenkürzel,

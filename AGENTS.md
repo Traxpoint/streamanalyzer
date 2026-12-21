@@ -14,7 +14,7 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - Streams werden mit FFmpeg (und optional TSDuck) analysiert, Auffälligkeiten werden protokolliert.
 
 ## Aufbau (src/)
-- `main.rs` CLI: `helper`, `serve`, `native-host`, `native-install`, `probe`, `analyze`, `ts-check`.
+- `main.rs` CLI: `helper`, `serve`, `healthcheck` (Docker-HEALTHCHECK, `health.rs`, nie per Shell), `native-host`, `native-install`, `probe`, `analyze`, `ts-check`.
 - `native.rs` Native Messaging für die Browser-Erweiterung (stdout nur Protokoll!): `status`, `start` (Helfer
   losgelöst starten), `stop` (`/api/shutdown` + `helper.token`), `allow`/`remove`/`origins` (`helper.json`).
   `native-install` schreibt Startskript + Host-Manifeste (Linux/macOS Ordner, Windows Registry HKCU).

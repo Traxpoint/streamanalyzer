@@ -7,14 +7,14 @@ Für alle, die schnell zum Bild kommen wollen. Details, Sonderfälle und Fehlers
 Die Ströme empfängt der **Helfer** auf deinem PC direkt von der Quelle; der Browser dekodiert auf der GPU.
 Die **Browser-Erweiterung** startet den Helfer bei Bedarf von selbst.
 
-> **Stand 0.2.1:** Für **Linux** gibt es ein fertiges Helfer-Paket. Für **macOS** und **Windows** wird der
+> **Stand 0.2.2:** Für **Linux** gibt es ein fertiges Helfer-Paket. Für **macOS** und **Windows** wird der
 > Helfer derzeit aus dem Quelltext gebaut (siehe [ausführliche Anleitung](ANLEITUNG.md#3-helfer-einrichten)).
 
 ## 1. Controller starten (einmal, Admin)
 
 ```bash
-docker load -i stream-analyzer-0.2.1.app        # oder: docker pull ghcr.io/traxpoint/stream-analyzer:0.2.1
-docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.1
+docker load -i stream-analyzer-0.2.2.app        # oder: docker pull ghcr.io/traxpoint/stream-analyzer:0.2.2
+docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.2
 ```
 
 `https://<controller>:8443` öffnen, Zertifikatswarnung bestätigen, mit **admin / password** anmelden und ein
@@ -24,7 +24,7 @@ eigenes Passwort vergeben. Unter **Quellen** die Ströme eintragen.
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
-| Helfer holen | Paket aus den **Downloads** der Oberfläche entpacken: `tar xzf stream-analyzer-helper-0.2.1-linux-x86_64.tar.gz` | aus dem Quelltext bauen | aus dem Quelltext bauen |
+| Helfer holen | Paket aus den **Downloads** der Oberfläche entpacken: `tar xzf stream-analyzer-helper-0.2.2-linux-x86_64.tar.gz` | aus dem Quelltext bauen | aus dem Quelltext bauen |
 | Für die Browser einrichten | `./install-browser.sh` | `./stream-analyzer native-install` | `stream-analyzer.exe native-install` |
 
 Den Browser **vorher einmal gestartet** haben und **danach neu starten**.
