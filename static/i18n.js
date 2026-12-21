@@ -3,7 +3,7 @@
 const I18N = {
   de: {
     "layout": "Anzahl Fenster", "helper.state": "Verbindung zum Helfer auf diesem PC",
-    "sources": "Quellen", "log": "Protokoll", "language": "Sprache", "logout": "Abmelden",
+    "sources": "Quellen", "log": "Protokoll", "language": "Sprache", "help": "Hilfe (F1)", "logout": "Abmelden",
     "log.title": "Analyse-Protokoll", "log.load": "Gespeichertes laden", "log.clear": "Leeren",
     "level.all": "Alle", "level.warn": "Warnungen + Fehler", "level.error": "Nur Fehler",
     "username": "Benutzer", "password": "Passwort", "login": "Anmelden",
@@ -36,7 +36,7 @@ const I18N = {
   },
   en: {
     "layout": "Number of windows", "helper.state": "Connection to the helper on this PC",
-    "sources": "Sources", "log": "Log", "language": "Language", "logout": "Sign out",
+    "sources": "Sources", "log": "Log", "language": "Language", "help": "Help (F1)", "logout": "Sign out",
     "log.title": "Analysis log", "log.load": "Load saved", "log.clear": "Clear",
     "level.all": "All", "level.warn": "Warnings + errors", "level.error": "Errors only",
     "username": "User", "password": "Password", "login": "Sign in",

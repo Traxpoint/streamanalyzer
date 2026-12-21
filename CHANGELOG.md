@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 – 2026-12-21
+
+- Hilfe in der App (F1 oder ?-Knopf): Überblick, Bedienung, Quellen, Messwerte, Analyse, Tastenkürzel,
+  Fehlersuche und Info (Version, Helfer, WebCodecs, Erweiterung), Deutsch und Englisch.
+- Schnellanleitung und ausführliche Anleitung für Linux, macOS und Windows mit Chrome, Edge und Firefox
+  (`docs/`, auch im Helfer-Paket).
+
 ## 0.2.0 – 2026-12-21
 
 - Browser-Erweiterung für Chrome, Edge und Firefox (`extension/`): startet und beendet den Helfer über

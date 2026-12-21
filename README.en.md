@@ -14,6 +14,8 @@ in the browser on the **GPU** (WebCodecs) where available.
 
 ![Four windows with analysis log](docs/bilder/controller.png)
 
+**Guides (German):** [Quick start](docs/SCHNELLANLEITUNG.md) · [Full guide](docs/ANLEITUNG.md) · In the app: **F1**
+
 ## How it works
 
 * **Controller** (`stream-analyzer serve`, container image): web UI, mandatory sign-in, source list (admins),

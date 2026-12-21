@@ -15,6 +15,8 @@ Nutzers und werden dort dekodiert – im Browser auf der **GPU** (WebCodecs), we
 
 ![Vier Fenster mit Analyse-Protokoll](docs/bilder/controller.png)
 
+**Anleitungen:** [Schnellanleitung](docs/SCHNELLANLEITUNG.md) · [Ausführliche Anleitung (Linux, macOS, Windows; Chrome, Edge, Firefox)](docs/ANLEITUNG.md) · In der App: **F1**
+
 ## Wie es funktioniert
 
 ```

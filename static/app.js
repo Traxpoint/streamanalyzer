@@ -13,6 +13,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   fullscreen: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  help: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2"/>',
 };
 function setIcon(el, name) {
   // nur feste, eigene SVG-Pfade aus ICONS
@@ -70,10 +71,26 @@ function el(tag, cls, text) {
   return e;
 }
 
+// ---------- Hilfe (F1) ----------
+function helpInfo() {
+  return {
+    version: App.version, mode: App.mode, user: App.user && App.user.name,
+    helperOk: App.helperOk, helperVersion: App.helperVersion, helperUrl: App.helperUrl,
+  };
+}
+function toggleHelp() {
+  if (Help.isOpen()) Help.close(); else Help.open(helpInfo());
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "F1") { e.preventDefault(); toggleHelp(); }
+  else if (e.key === "Escape" && Help.isOpen()) { e.preventDefault(); Help.close(); }
+});
+
 // ---------- Start ----------
 async function boot() {
   applyI18n();
   applyIcons();
+  $("#btn-help").onclick = toggleHelp;
   $("#btn-lang").textContent = currentLang().toUpperCase();
   $("#btn-lang").onclick = () => {
     localStorage.setItem("sa_lang", currentLang() === "de" ? "en" : "de");
@@ -82,6 +99,7 @@ async function boot() {
   let cfg = { mode: "helper" };
   try { cfg = await api("/api/config"); } catch (_) { /* Helfer-Modus */ }
   App.mode = cfg.mode;
+  App.version = cfg.version;
   if (cfg.mode === "controller") {
     App.helperUrl = (cfg.helper_url || "http://127.0.0.1:8765").replace(/\/+$/, "");
     const st = await api("/api/auth/status").catch(() => ({}));
@@ -185,6 +203,7 @@ async function checkHelper() {
     const h = await r.json();
     if (!h.allowed) throw Object.assign(new Error("not allowed"), { notAllowed: true });
     App.helperOk = true;
+    App.helperVersion = h.version;
     pill.textContent = t("helper.ok") + " · " + h.version;
     pill.className = "pill ok";
     banner.classList.add("hidden");

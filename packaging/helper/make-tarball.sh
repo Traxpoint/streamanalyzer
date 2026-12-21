@@ -17,6 +17,7 @@ ldd "$bin" | awk '/=>/ {print $3}' | while read -r lib; do
 done
 cp "$(dirname "$0")/start-helper.sh" "$(dirname "$0")/install-browser.sh" "$dir/"
 cp "$(dirname "$0")/LIESMICH.txt" "$dir/"
+cp "$(dirname "$0")/../../docs/SCHNELLANLEITUNG.md" "$(dirname "$0")/../../docs/ANLEITUNG.md" "$dir/"
 cp "$(dirname "$0")/../../LICENSE" "$dir/" 2>/dev/null || true
 chmod +x "$dir/start-helper.sh" "$dir/install-browser.sh" "$dir/stream-analyzer"
 tar -C "$work" -czf "$out/$name.tar.gz" "$name"

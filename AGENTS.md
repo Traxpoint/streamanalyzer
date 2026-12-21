@@ -53,6 +53,8 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   erst > 5 Fehler in 10 s → Ersatzweg.
 - `app.js` Raster 1/2/4/6, Anmeldung, Helfer-Prüfung + Banner (Download, Zulassen), Quellen-Dialog, Protokoll
   (Filter, gespeichertes laden, CSV mit Formel-Schutz), Ereignisse an den Controller (alle 2 s, max. 200).
+- `help.js` Hilfe (F1/?-Knopf) mit festen Texten de/en und Info-Abschnitt; Bedienänderungen dort nachziehen,
+  ebenso `docs/ANLEITUNG.md` und `docs/SCHNELLANLEITUNG.md` (auch im Helfer-Paket).
 - `i18n.js` Deutsch + Englisch – neue Texte immer in beiden Sprachen. Symbole als eigene SVG (keine Emojis).
 
 ## Browser-Erweiterung (extension/)

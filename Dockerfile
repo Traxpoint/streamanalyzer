@@ -20,6 +20,7 @@ RUN cargo build --release --locked
 COPY packaging/helper packaging/helper
 COPY packaging/extension packaging/extension
 COPY extension extension
+COPY docs/SCHNELLANLEITUNG.md docs/ANLEITUNG.md docs/
 RUN packaging/helper/make-tarball.sh target/release/stream-analyzer /out \
     && packaging/extension/build.sh /out
 
