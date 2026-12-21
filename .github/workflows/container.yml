@@ -23,7 +23,7 @@ jobs:
           git -c http.extraheader="$auth" clone --no-checkout --filter=blob:none "https://github.com/$GITHUB_REPOSITORY" .
           git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
           git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
