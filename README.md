@@ -112,6 +112,17 @@ Unter **Quellen** (Admins) die Adressen anlegen.
 
 Beim ersten Öffnen zeigt die Oberfläche an, dass der Helfer fehlt, und bietet ihn zum Download an.
 
+Am einfachsten sind die Installationspakete aus dem Release (richten auch Native Messaging für die
+Browser-Erweiterung ein):
+
+| System | Paket | Installation |
+|---|---|---|
+| Debian 13 / Ubuntu 24.04 | `stream-analyzer_<version>+deb13_amd64.deb` bzw. `+ubuntu24.04` | `sudo apt install ./stream-analyzer_*.deb` |
+| Windows 10/11 (x64) | `stream-analyzer-<version>-windows-x64.msi` | Doppelklick (nicht signiert: SmartScreen „Trotzdem ausführen“) |
+| macOS (Apple Silicon) | `stream-analyzer-<version>-macos-arm64.pkg` | Doppelklick (nicht signiert: Rechtsklick → Öffnen) |
+
+Alternativ das Archiv für Linux:
+
 ```bash
 tar xzf stream-analyzer-helper-<version>-linux-x86_64.tar.gz
 cd stream-analyzer-helper-<version>-linux-x86_64

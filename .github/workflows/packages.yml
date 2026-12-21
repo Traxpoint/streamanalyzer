@@ -21,15 +21,26 @@ concurrency:
 
 jobs:
   debian:
-    name: Debian (.deb)
+    name: Debian/Ubuntu (.deb, ${{ matrix.suffix }})
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:trixie
+            suffix: deb13
+            dist: trixie
+          - image: ubuntu:24.04
+            suffix: ubuntu24.04
+            dist: noble
     defaults:
       run:
         shell: bash
     steps:
       - name: Werkzeuge
         run: |
+          export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates curl build-essential devscripts \
             debhelper lintian rustup clang libclang-dev pkgconf \
@@ -48,6 +59,10 @@ jobs:
         working-directory: src
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
+          # gleiche Quelle, je Distribution eigene Paketversion (FFmpeg-Bibliotheken unterscheiden sich)
+          v="$(dpkg-parsechangelog -S Version)"
+          DEBFULLNAME=Traxpoint DEBEMAIL=6563734+Traxpoint@users.noreply.github.com \
+            dch -b -v "$v+${{ matrix.suffix }}" -D "${{ matrix.dist }}" "Build for ${{ matrix.image }}."
           dpkg-buildpackage -us -uc -b
           mkdir -p ../out && mv ../stream-analyzer_*.deb ../out/
           ls -la ../out
@@ -55,7 +70,7 @@ jobs:
         run: lintian --info --display-info --fail-on error out/stream-analyzer_*.deb
       - name: Installationsprobe
         run: |
-          apt-get install -y ./out/stream-analyzer_*_amd64.deb
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./out/stream-analyzer_*_amd64.deb
           stream-analyzer --version
           test -f /usr/lib/mozilla/native-messaging-hosts/de.traxpoint.streamanalyzer.json
           test -f /etc/chromium/native-messaging-hosts/de.traxpoint.streamanalyzer.json
@@ -65,7 +80,7 @@ jobs:
           cd out && for f in *.deb; do sha256sum "$f" > "$f.sha256"; done
       - uses: actions/upload-artifact@v4
         with:
-          name: debian
+          name: deb-${{ matrix.suffix }}
           path: out/*
 
   windows:

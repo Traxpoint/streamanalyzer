@@ -4,7 +4,7 @@ Diese Anleitung beschreibt die Einrichtung von Controller, Helfer und Browser-Er
 **macOS** und **Windows** mit **Chrome**, **Edge** und **Firefox**. Die Kurzfassung steht in der
 [Schnellanleitung](SCHNELLANLEITUNG.md).
 
-Stand: Version 0.2.2.
+Stand: Version 0.2.3.
 
 ## Inhalt
 
@@ -48,15 +48,15 @@ noch FFmpeg ausführen.
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
-| Helfer | fertiges Paket (x86_64, glibc ≥ 2.39: Ubuntu/TUXEDO OS 24.04+, Debian 13, Fedora 40+) | aus dem Quelltext (Apple Silicon und Intel) | aus dem Quelltext (x86_64) |
+| Helfer | `.deb` für Debian 13 und Ubuntu/TUXEDO OS 24.04 (amd64); Archiv für andere Distributionen (glibc ≥ 2.39) | `.pkg` für die aktuelle macOS-Version (Apple Silicon) | `.msi` für Windows 10 und 11 (x64) |
 | Chrome | ✔ | ✔ | ✔ |
 | Edge | ✔ | ✔ | ✔ |
 | Firefox | ✔ ab 130 | ✔ ab 130 | ✔ ab 130 |
 | Hardware-Dekodierung im Helfer | VA-API, CUDA | VideoToolbox | D3D11VA, DXVA2, CUDA |
 
-> Für macOS und Windows gibt es noch kein fertiges Helfer-Paket. Der Code enthält die Anbindung für beide Systeme
-> (Native Messaging, Registry, VideoToolbox/D3D11VA), ist dort aber noch nicht im Alltag erprobt.
-> Rückmeldungen bitte als Issue im Repository.
+> Die Pakete richten Native Messaging systemweit ein (Windows/macOS: Chrome, Edge, Firefox; Debian/Ubuntu: Chromium,
+> Firefox). Unter Linux für Google Chrome und Microsoft Edge einmal `stream-analyzer native-install` ausführen.
+> Windows- und macOS-Pakete sind nicht signiert (siehe 3.2 und 3.3).
 
 ---
 
@@ -66,12 +66,12 @@ noch FFmpeg ausführen.
 
 ```bash
 # Variante A: aus der .app-Datei (Release-Anhang)
-docker load -i stream-analyzer-0.2.2.app
+docker load -i stream-analyzer-0.2.3.app
 # Variante B: aus der GitHub-Container-Registry (bei privatem Repository vorher: docker login ghcr.io)
-docker pull ghcr.io/traxpoint/stream-analyzer:0.2.2 && docker tag ghcr.io/traxpoint/stream-analyzer:0.2.2 stream-analyzer:0.2.2
+docker pull ghcr.io/traxpoint/stream-analyzer:0.2.3 && docker tag ghcr.io/traxpoint/stream-analyzer:0.2.3 stream-analyzer:0.2.3
 
 docker run -d --restart unless-stopped --name stream-analyzer \
-  -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.2
+  -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.3
 ```
 
 * Aufruf: `https://<adresse>:8443`. Das Zertifikat ist selbstsigniert; die Warnung einmal bestätigen oder ein
@@ -92,28 +92,66 @@ vorbereitet (siehe `HINWEIS-ALIGN-CONTROLLER.txt`).
 
 ## 3. Helfer einrichten
 
-### 3.1 Linux (fertiges Paket)
+Die Installationspakete stehen im GitHub-Release (`Traxpoint/streamanalyzer` → *Releases*).
 
-1. In der Controller-Oberfläche oben auf **Downloads** bzw. im Hinweisbanner
-   `stream-analyzer-helper-0.2.2-linux-x86_64.tar.gz` laden (alternativ aus dem GitHub-Release).
-2. In einen festen Ordner entpacken (nicht im Download-Ordner liegen lassen, die Browser merken sich den Pfad):
-   ```bash
-   mkdir -p ~/Programme && cd ~/Programme
-   tar xzf ~/Downloads/stream-analyzer-helper-0.2.2-linux-x86_64.tar.gz
-   cd stream-analyzer-helper-0.2.2-linux-x86_64
-   ```
-3. Für die Browser einrichten (Browser vorher einmal gestartet haben):
-   ```bash
-   ./install-browser.sh
-   ```
-   Ausgabe z. B. `eingerichtet: ~/.config/google-chrome/NativeMessagingHosts/de.traxpoint.streamanalyzer.json`.
-   Unterstützt: Chrome, Chromium, Edge, Brave, Vivaldi, Firefox (auch als Snap). **Firefox als Flatpak**
-   wird nicht unterstützt (Native Messaging ist dort gesperrt) – Firefox aus dem Paket oder Snap nehmen.
-4. Browser neu starten.
+### 3.1 Debian und Ubuntu (.deb)
 
-FFmpeg (mit SRT, RIST, libva) ist im Paket enthalten; die FFmpeg-Version des Systems spielt keine Rolle.
+| System | Paket |
+|---|---|
+| Debian 13 „trixie“ | `stream-analyzer_0.2.3+deb13_amd64.deb` |
+| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.2.3+ubuntu24.04_amd64.deb` |
 
-### 3.2 macOS (aus dem Quelltext)
+```bash
+sudo apt install ./stream-analyzer_0.2.3+ubuntu24.04_amd64.deb
+stream-analyzer native-install      # einmal je Benutzer, für Google Chrome / Edge / Brave / Vivaldi
+```
+
+Das Paket folgt den Debian-Regeln: FFmpeg kommt aus den Paketquellen der Distribution, das Programm liegt in
+`/usr/bin/stream-analyzer`, die Handbuchseite unter `man stream-analyzer`, die Anleitungen unter
+`/usr/share/doc/stream-analyzer/`. Native Messaging ist systemweit für **Chromium** und **Firefox** eingerichtet;
+die Browser-Erweiterung liegt entpackt in `/usr/share/stream-analyzer/extension`.
+Entfernen: `sudo apt remove stream-analyzer`.
+
+**Andere Distributionen** (Fedora 40+, Arch …): Archiv aus den Downloads der Controller-Oberfläche nehmen –
+`stream-analyzer-helper-0.2.3-linux-x86_64.tar.gz` (bringt FFmpeg mit, braucht glibc ≥ 2.39):
+
+```bash
+mkdir -p ~/Programme && cd ~/Programme
+tar xzf ~/Downloads/stream-analyzer-helper-0.2.3-linux-x86_64.tar.gz
+cd stream-analyzer-helper-0.2.3-linux-x86_64
+./install-browser.sh
+```
+
+**Firefox als Flatpak** wird nicht unterstützt (Native Messaging ist dort gesperrt) – Firefox aus dem Paket
+oder als Snap nehmen.
+
+### 3.2 Windows 10 und 11 (.msi)
+
+1. `stream-analyzer-0.2.3-windows-x64.msi` doppelklicken. Weil das Paket (noch) nicht signiert ist, zeigt
+   SmartScreen „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
+2. Installiert wird nach `C:\Program Files\StreamAnalyzer` (Programm, FFmpeg, Erweiterung, Anleitungen). Native
+   Messaging wird systemweit für **Chrome, Edge und Firefox** eingetragen – kein weiterer Schritt nötig.
+3. Startmenü → *StreamAnalyzer*: **Helfer** (startet den Helfer von Hand), **Anleitung**,
+   **Browser-Erweiterung (Ordner)**.
+4. Unbeaufsichtigt (Softwareverteilung): `msiexec /i stream-analyzer-0.2.3-windows-x64.msi /qn`.
+   Entfernen über *Einstellungen → Apps* oder `msiexec /x … /qn`.
+
+### 3.3 macOS (.pkg)
+
+1. `stream-analyzer-0.2.3-macos-arm64.pkg` öffnen. Das Paket ist für die aktuelle macOS-Version und Apple Silicon
+   gebaut. Weil es (noch) nicht von Apple beglaubigt ist, blockiert Gatekeeper den ersten Versuch: *Systemeinstellungen
+   → Datenschutz & Sicherheit* → **Dennoch öffnen**.
+2. Installiert werden `/usr/local/bin/stream-analyzer` (mit gebündeltem FFmpeg) und Native Messaging systemweit für
+   **Chrome, Edge, Chromium und Firefox**. Erweiterung und Anleitungen liegen in
+   `/Library/Application Support/StreamAnalyzer/`.
+3. Entfernen: `sudo "/Library/Application Support/StreamAnalyzer/uninstall.sh"`.
+
+### 3.4 Aus dem Quelltext bauen (alle Systeme)
+
+Für Entwickler oder andere Architekturen. Linux: siehe README (*Entwicklung*), danach
+`stream-analyzer native-install`.
+
+#### macOS
 
 1. Werkzeuge installieren ([Homebrew](https://brew.sh)):
    ```bash
@@ -124,7 +162,7 @@ FFmpeg (mit SRT, RIST, libva) ist im Paket enthalten; die FFmpeg-Version des Sys
 2. Bauen:
    ```bash
    git clone https://github.com/Traxpoint/streamanalyzer.git && cd streamanalyzer
-   git checkout v0.2.2
+   git checkout v0.2.3
    cargo build --release
    mkdir -p ~/Applications/StreamAnalyzer
    cp target/release/stream-analyzer ~/Applications/StreamAnalyzer/
@@ -139,7 +177,7 @@ FFmpeg (mit SRT, RIST, libva) ist im Paket enthalten; die FFmpeg-Version des Sys
 Die FFmpeg-Bibliotheken kommen von Homebrew; nach einem `brew upgrade ffmpeg` mit neuer Hauptversion den Helfer
 neu bauen.
 
-### 3.3 Windows (aus dem Quelltext)
+#### Windows
 
 1. Werkzeuge installieren (PowerShell):
    ```powershell
@@ -154,7 +192,7 @@ neu bauen.
    $env:FFMPEG_DIR = "C:\ffmpeg"
    $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
    git clone https://github.com/Traxpoint/streamanalyzer.git; cd streamanalyzer
-   git checkout v0.2.2
+   git checkout v0.2.3
    cargo build --release
    New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\StreamAnalyzer" | Out-Null
    Copy-Item target\release\stream-analyzer.exe, C:\ffmpeg\bin\*.dll "$env:LOCALAPPDATA\StreamAnalyzer\"
@@ -173,8 +211,8 @@ neu bauen.
 
 Die ZIP-Dateien stehen in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
 
-* `stream-analyzer-extension-0.2.2-chromium.zip` – Chrome und Edge (feste ID `ndjmmecabalcinkdkamjpjgdkdmhjmaf`)
-* `stream-analyzer-extension-0.2.2-firefox.zip` – Firefox (ID `streamanalyzer@traxpoint.de`)
+* `stream-analyzer-extension-0.2.3-chromium.zip` – Chrome und Edge (feste ID `ndjmmecabalcinkdkamjpjgdkdmhjmaf`)
+* `stream-analyzer-extension-0.2.3-firefox.zip` – Firefox (ID `streamanalyzer@traxpoint.de`)
 
 ### 4.1 Chrome (alle Systeme)
 
@@ -340,7 +378,7 @@ Bestätigungsseite des Helfers, danach ist der Controller dauerhaft eingetragen.
   Description=StreamAnalyzer Helfer
 
   [Service]
-  ExecStart=%h/Programme/stream-analyzer-helper-0.2.2-linux-x86_64/start-helper.sh
+  ExecStart=%h/Programme/stream-analyzer-helper-0.2.3-linux-x86_64/start-helper.sh
   Restart=on-failure
 
   [Install]

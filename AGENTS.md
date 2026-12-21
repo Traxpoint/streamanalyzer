@@ -64,6 +64,17 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst.
 - Pakete: `packaging/extension/build.sh` (chromium.zip mit `key`, firefox.zip ohne).
 
+## Installationspakete
+- `debian/`: Quellpaket `stream-analyzer` (3.0 native, debhelper 13, DEP-5). `debian/rules` baut mit
+  `cargo --locked`, legt Manifeste per `stream-analyzer native-manifest` nach `/etc/chromium/…` und
+  `/usr/lib/mozilla/…`, Erweiterung nach `/usr/share/stream-analyzer/extension`. Version in `debian/changelog`
+  mit Cargo.toml gleich halten. Gebaut für Debian 13 und Ubuntu 24.04 (eigene FFmpeg-Versionen, daher je ein Paket).
+- `packaging/windows/`: WiX 5 (`stream-analyzer.wxs`, `build.ps1`), FFmpeg-Shared-Build von BtbN (per API gesucht),
+  Manifeste in HKLM für Chrome, Edge, Firefox. UpgradeCode nie ändern.
+- `packaging/macos/`: `build-pkg.sh` (dylibbundler, ad-hoc-Signatur, pkgbuild/productbuild), `uninstall.sh`.
+- `.github/workflows/packages.yml` baut und prüft alle Pakete (Installation, Native-Host-Aufruf) und hängt sie
+  an das Release. Pakete sind nicht signiert (SmartScreen/Gatekeeper-Hinweis).
+
 ## Tests
 - `cargo test` (Unit-Tests inkl. TS-Testströme, Analyzer, Auth, Origins, URL-Prüfung).
 - `test/e2e-analyze.sh <binary>`: echte Datei mit CC-Fehlern durch `ts-check` und `analyze`.
@@ -71,6 +82,6 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - CI: `.github/workflows/tests.yml` (fmt, clippy fest 1.97.0, Tests, E2E, Container-Probestart).
 
 ## Offene Punkte
-- Helfer-Pakete für Windows/macOS (FFmpeg-DLLs bündeln), .deb/.rpm, Autostart/Tray.
+- Code-Signatur (Windows Authenticode, Apple Developer ID + Notarisierung), macOS Intel, .rpm, Autostart/Tray.
 - AppHub-Paket für den Align Controller.
 - Weitere Prüfungen: EBU-R128-Lautheit, SRT-Statistiken (Verlust, RTT), TR 101 290 P2/P3 vollständig.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.3 – 2026-12-21
+
+- Installationspakete für den Helfer:
+  * Debian 13 und Ubuntu 24.04: `.deb` nach Debian-Regeln (debhelper 13, DEP-5-Copyright, Handbuchseite,
+    lintian ohne Fehler), Native Messaging für Chromium und Firefox systemweit.
+  * Windows 10 und 11 (x64): MSI mit FFmpeg-DLLs, Startmenü-Einträgen und Native Messaging für Chrome, Edge
+    und Firefox (HKLM).
+  * macOS (aktuelle Version, Apple Silicon): `.pkg` mit gebündelten FFmpeg-Bibliotheken, Native Messaging für
+    Chrome, Edge, Chromium und Firefox, `uninstall.sh`.
+- Der Browser startet den Native-Messaging-Host jetzt direkt mit `stream-analyzer` (kein Startskript nötig);
+  neuer versteckter Befehl `native-manifest` für Paketbau.
+- Anleitungen um die Pakete ergänzt.
+
 ## 0.2.2 – 2026-12-21
 
 - Docker-Statusprüfung repariert: Der Container wurde als „unhealthy“ gemeldet, obwohl er lief
