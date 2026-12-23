@@ -13,6 +13,8 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   fullscreen: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   help: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2"/>',
 };
 function setIcon(el, name) {
@@ -138,11 +140,28 @@ async function afterLogin() {
   requestAnimationFrame(animate);
 }
 
+// Augensymbol: Passwort im Klartext zeigen oder wieder verbergen
+function setPwVisible(btn, show) {
+  $("#" + btn.dataset.for).type = show ? "text" : "password";
+  btn.title = t(show ? "pw.hide" : "pw.show");
+  btn.setAttribute("aria-label", btn.title);
+  setIcon(btn, show ? "eyeoff" : "eye");
+}
+function initPwEyes(form) {
+  form.querySelectorAll(".pw-eye").forEach(btn => {
+    btn.onclick = () => setPwVisible(btn, $("#" + btn.dataset.for).type === "password");
+  });
+}
+// Vor dem Absenden verbergen, damit der Browser das Feld als Passwort behandelt (Passwortmanager, Verlauf)
+function hidePasswords(form) { form.querySelectorAll(".pw-eye").forEach(btn => setPwVisible(btn, false)); }
+
 function showLogin() {
   $("#modal-login").classList.remove("hidden");
   $("#login-user").focus();
+  initPwEyes($("#login-form"));
   $("#login-form").onsubmit = async e => {
     e.preventDefault();
+    hidePasswords(e.target);
     $("#login-err").textContent = "";
     try {
       const r = await api("/api/auth/login", { method: "POST", body: { username: $("#login-user").value, password: $("#login-pass").value } });
@@ -158,9 +177,16 @@ function showLogin() {
 function showPwChange() {
   $("#modal-pw").classList.remove("hidden");
   $("#pw-old").focus();
+  initPwEyes($("#pw-form"));
   $("#pw-form").onsubmit = async e => {
     e.preventDefault();
     $("#pw-err").textContent = "";
+    if ($("#pw-new").value !== $("#pw-new2").value) {
+      $("#pw-err").textContent = t("err.password_mismatch");
+      $("#pw-new2").focus();
+      return;
+    }
+    hidePasswords(e.target);
     try {
       await api("/api/auth/password", { method: "POST", body: { old: $("#pw-old").value, new: $("#pw-new").value } });
       App.user.must_change_password = false;

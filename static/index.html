@@ -55,8 +55,14 @@
   <form id="login-form" class="card">
     <h2>StreamAnalyzer</h2>
     <label><span data-i18n="username"></span><input id="login-user" autocomplete="username" required></label>
-    <label><span data-i18n="password"></span><input id="login-pass" type="password" autocomplete="current-password" required></label>
-    <div id="login-err" class="err"></div>
+    <div class="field">
+      <label for="login-pass" data-i18n="password"></label>
+      <div class="pw-wrap">
+        <input id="login-pass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+        <button type="button" class="pw-eye" data-for="login-pass" data-i18n-title="pw.show" data-icon="eye"></button>
+      </div>
+    </div>
+    <div id="login-err" class="err" role="alert"></div>
     <button type="submit" class="primary" data-i18n="login"></button>
   </form>
 </div>
@@ -65,9 +71,28 @@
   <form id="pw-form" class="card">
     <h2 data-i18n="pw.title"></h2>
     <p class="muted" data-i18n="pw.hint"></p>
-    <label><span data-i18n="pw.old"></span><input id="pw-old" type="password" autocomplete="current-password" required></label>
-    <label><span data-i18n="pw.new"></span><input id="pw-new" type="password" autocomplete="new-password" minlength="8" required></label>
-    <div id="pw-err" class="err"></div>
+    <div class="field">
+      <label for="pw-old" data-i18n="pw.old"></label>
+      <div class="pw-wrap">
+        <input id="pw-old" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+        <button type="button" class="pw-eye" data-for="pw-old" data-i18n-title="pw.show" data-icon="eye"></button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="pw-new" data-i18n="pw.new"></label>
+      <div class="pw-wrap">
+        <input id="pw-new" type="password" autocomplete="new-password" minlength="8" autocapitalize="off" spellcheck="false" required>
+        <button type="button" class="pw-eye" data-for="pw-new" data-i18n-title="pw.show" data-icon="eye"></button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="pw-new2" data-i18n="pw.repeat"></label>
+      <div class="pw-wrap">
+        <input id="pw-new2" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" required>
+        <button type="button" class="pw-eye" data-for="pw-new2" data-i18n-title="pw.show" data-icon="eye"></button>
+      </div>
+    </div>
+    <div id="pw-err" class="err" role="alert"></div>
     <button type="submit" class="primary" data-i18n="save"></button>
   </form>
 </div>

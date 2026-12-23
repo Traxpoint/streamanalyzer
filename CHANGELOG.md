@@ -8,6 +8,8 @@
   übersetzter Adresse. Der Knopf „VLC“ steht in jedem Fenster auch unter Debian und Ubuntu.
 - Der Controller bietet die `.deb` für beide Distributionen in den Downloads an.
 - Tests öffnen echte UDP-, RTP-, SRT-, RTSP- und HLS-Ströme in VLC (Linux, Windows, macOS).
+- Anmeldung: Das neue Passwort muss beim Ändern wiederholt werden; ein Augensymbol in jedem Passwortfeld zeigt
+  die Eingabe im Klartext.
 
 ## 0.2.3 – 2026-12-21
 

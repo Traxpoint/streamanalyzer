@@ -88,6 +88,12 @@ code { background: #0f172a; padding: 2px 6px; border-radius: 4px; }
 .card.wide { width: min(980px, 96vw); max-height: 90vh; overflow: auto; }
 .card h2 { margin: 0 0 4px; font-size: 18px; }
 .card label { display: flex; flex-direction: column; gap: 4px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.pw-wrap { position: relative; display: flex; }
+.pw-wrap input { flex: 1; min-width: 0; padding-right: 38px; }
+.pw-wrap input::-ms-reveal { display: none; } /* Edge hat sonst ein zweites Auge */
+.pw-eye { position: absolute; top: 0; right: 0; bottom: 0; width: 34px; padding: 0; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; border-radius: 6px; color: var(--muted); }
+.pw-eye:hover { color: var(--text); }
 .err { color: #fca5a5; min-height: 1em; }
 .row { display: flex; gap: 8px; align-items: center; }
 .src-table { width: 100%; border-collapse: collapse; }
