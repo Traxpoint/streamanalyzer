@@ -18,7 +18,7 @@ docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa
 ```
 
 `https://<controller>:8443` öffnen, Zertifikatswarnung bestätigen, mit **admin / password** anmelden und ein
-eigenes Passwort vergeben. Unter **Quellen** die Ströme eintragen.
+eigenes Passwort vergeben (zweimal eingeben, das Augensymbol zeigt den Klartext). Unter **Quellen** die Ströme eintragen.
 
 ## 2. Helfer auf dem PC einrichten
 

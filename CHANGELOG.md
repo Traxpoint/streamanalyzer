@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Anmeldung: Das neue Passwort muss beim Ändern wiederholt werden; ein Augensymbol in jedem Passwortfeld zeigt
+  die Eingabe im Klartext.
+
 ## 0.2.3 – 2026-12-21
 
 - Installationspakete für den Helfer:

@@ -76,7 +76,8 @@ docker run -d --restart unless-stopped --name stream-analyzer \
 
 * Aufruf: `https://<adresse>:8443`. Das Zertifikat ist selbstsigniert; die Warnung einmal bestätigen oder ein
   eigenes Zertifikat einbinden (`-e TLS_CERT=/data/cert.pem -e TLS_KEY=/data/key.pem`).
-* Erste Anmeldung: **admin / password**, danach wird ein neues Passwort verlangt.
+* Erste Anmeldung: **admin / password**, danach wird ein neues Passwort verlangt (zweimal eingeben).
+  Das Augensymbol im Feld zeigt das Passwort im Klartext.
 * **Quellen** (nur Admins): Name, Gruppe, Adresse, z. B. `udp://@239.10.10.10:5000`, `srt://kamera:9000`,
   `rtsp://encoder/stream`.
 * **Aktualisieren:** neues Image laden, Container mit `docker rm -f stream-analyzer` entfernen und mit demselben

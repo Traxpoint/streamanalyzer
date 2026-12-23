@@ -17,7 +17,7 @@ const HELP = {
 </ul>`],
       ["start", "Erste Schritte", `
 <ol>
-<li><b>Anmelden</b> mit Benutzer und Passwort. Bei der ersten Anmeldung wird ein eigenes Passwort verlangt.</li>
+<li><b>Anmelden</b> mit Benutzer und Passwort. Bei der ersten Anmeldung wird ein eigenes Passwort verlangt (zweimal eingeben). Das Augensymbol zeigt die Eingabe im Klartext.</li>
 <li>Oben rechts steht der Zustand des Helfers:
   <ul>
   <li><span class="pill ok">Helfer verbunden</span> – alles bereit.</li>
@@ -133,7 +133,7 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 </ul>`],
       ["start", "Getting started", `
 <ol>
-<li><b>Sign in</b> with user and password. On first sign-in you must set your own password.</li>
+<li><b>Sign in</b> with user and password. On first sign-in you must set your own password (enter it twice). The eye icon shows what you typed.</li>
 <li>The helper state is shown at the top:
   <ul>
   <li><span class="pill ok">Helper connected</span> – ready.</li>
