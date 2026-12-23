@@ -41,7 +41,7 @@ const send = (...out) => run("ffmpeg", ["-loglevel", "error", "-re", "-stream_lo
 // SRT-Server nehmen nach einem Abbruch neue Empfänger an; ffmpeg beendet sich. Darum neu starten: VLC verbindet
 // sich nach einem gescheiterten Verbindungsaufbau selbst neu, und genau das muss am Ende zum Bild führen.
 function serveSrt(url) {
-  const s = { restarts: 0, stopped: false, log: "", kill() { this.stopped = true; this.p.kill(); } };
+  const s = { restarts: 0, stopped: false, log: "", stop() { this.stopped = true; } };
   const next = () => {
     s.p = send("-f", "mpegts", url);
     s.p.on("exit", () => {
@@ -95,7 +95,7 @@ async function check(c) {
     n = fs.readdirSync(shots).filter(f => fs.statSync(path.join(shots, f)).size > 1000).length;
   }
   player.kill();
-  sender.kill();
+  if (sender.stop) sender.stop(); // übrige Sender beendet das Aufräumen am Schluss
   return { c, n, restarts: sender.restarts, log: player.log, senderLog: sender.log };
 }
 
@@ -115,7 +115,9 @@ async function check(c) {
   // Windows gibt Dateien erst frei, wenn die Prozesse wirklich beendet sind
   await Promise.all([...procs].map(p => p.exitCode !== null || p.signalCode || !p.pid ? 0 : new Promise(done => {
     p.on("exit", done);
-    p.kill("SIGKILL");
+    // Chocolatey startet ffmpeg über ein Hilfsprogramm: unter Windows den ganzen Prozessbaum beenden
+    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(p.pid), "/T", "/F"]);
+    else p.kill("SIGKILL");
     setTimeout(done, 5000);
   })));
   if (process.env.SA_KEEP) console.log(work); else fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
