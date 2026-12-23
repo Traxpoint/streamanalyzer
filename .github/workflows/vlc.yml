@@ -53,12 +53,15 @@ jobs:
       - name: Echte Ströme
         run: node test/e2e-vlc.js '${{ matrix.vlc }}'
       - name: Doppelklick auf die .xspf-Datei startet VLC
+        timeout-minutes: 3
         run: |
           node -e 'const V=require("./static/vlc.js");require("fs").writeFileSync(V.fileName("probe"),V.xspf("udp://@239.255.77.9:15099","Probe"))'
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -Command "Start-Process .\\vlc-probe.xspf"
             sleep 10; tasklist | grep -i vlc.exe
           else
+            # einmalige Rückfrage von macOS („aus dem Internet geladen“) vorwegnehmen, hier klickt niemand
+            sudo xattr -dr com.apple.quarantine /Applications/VLC.app
             open vlc-probe.xspf
             sleep 10; pgrep -fl /Applications/VLC.app
           fi
