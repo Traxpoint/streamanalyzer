@@ -50,7 +50,10 @@ jobs:
           git config --global --add safe.directory '*'
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
           git -c http.extraheader="$auth" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY" src
-          cd src && git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+          cd src
+          # bei Pull Requests ist es der Merge-Commit, den der Klon nicht enthält
+          git -c http.extraheader="$auth" fetch origin "$GITHUB_SHA"
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
       - name: Paket bauen
         working-directory: src
         run: |
