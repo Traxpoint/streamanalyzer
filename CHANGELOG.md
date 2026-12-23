@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 – unveröffentlicht
+
+- Pakete nur noch für Debian 13 und Ubuntu 24.04, Erweiterung nur noch für Firefox. Entfallen: MSI (Windows),
+  `.pkg` (macOS), Linux-Archiv, Chrome/Edge-Erweiterung. Alte Chromium-Einträge räumen `.deb` und `native-install` auf.
+- Alle anderen Systeme spielen mit VLC: ▶ auf der Controller-Seite erzeugt eine `.xspf`-Datei mit passend
+  übersetzter Adresse. Der Knopf „VLC“ steht in jedem Fenster auch unter Debian und Ubuntu.
+- Der Controller bietet die `.deb` für beide Distributionen in den Downloads an.
+- Tests öffnen echte UDP-, RTP-, SRT-, RTSP- und HLS-Ströme in VLC (Linux, Windows, macOS).
+
 ## 0.2.3 – 2026-12-21
 
 - Installationspakete für den Helfer:

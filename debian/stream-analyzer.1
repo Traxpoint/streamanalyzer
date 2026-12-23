@@ -1,4 +1,4 @@
-.TH STREAM-ANALYZER 1 "December 2026" "stream-analyzer 0.2.3" "User Commands"
+.TH STREAM-ANALYZER 1 "December 2026" "stream-analyzer 0.3.0" "User Commands"
 .SH NAME
 stream-analyzer \- multiview player and stream analyser for AV-over-IP
 .SH SYNOPSIS
@@ -35,11 +35,9 @@ Exit 0 if the local controller answers
 .I /healthz
 (used by the container HEALTHCHECK).
 .TP
-.B native\-install \fR[\fB\-\-uninstall\fR] [\fB\-\-chrome\-id\fR \fIid\fR] [\fB\-\-firefox\-id\fR \fIid\fR]
-Register the native messaging host for the current user in Google Chrome,
-Microsoft Edge, Brave, Vivaldi, Chromium and Firefox. This package already
-registers it system\-wide for Chromium and Firefox; run this once for Google
-Chrome or Microsoft Edge.
+.B native\-install \fR[\fB\-\-uninstall\fR] [\fB\-\-firefox\-id\fR \fIid\fR]
+Register the native messaging host for the current user in Firefox. Only needed
+when running a self\-built program; this package registers it system\-wide.
 .TP
 .B probe \fIurl\fR
 Open a source and print its streams as JSON.
@@ -77,9 +75,6 @@ Controllers allowed in the helper.
 .TP
 .I ~/.config/stream\-analyzer/logs/analysis\-YYYY\-MM\-DD.jsonl
 Analysis log (kept for 30 days).
-.TP
-.I /usr/share/stream\-analyzer/extension
-Browser extension; load it as unpacked extension in Chromium, Chrome or Edge.
 .TP
 .I /usr/share/doc/stream\-analyzer/ANLEITUNG.md
 Full guide (German).

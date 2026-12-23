@@ -1,17 +1,17 @@
 # StreamAnalyzer – Ausführliche Anleitung
 
-Diese Anleitung beschreibt die Einrichtung von Controller, Helfer und Browser-Erweiterung unter **Linux**,
-**macOS** und **Windows** mit **Chrome**, **Edge** und **Firefox**. Die Kurzfassung steht in der
+Diese Anleitung beschreibt die Einrichtung von Controller, Helfer und Firefox-Erweiterung unter **Debian** und
+**Ubuntu** sowie die Wiedergabe mit **VLC** auf allen anderen Systemen. Die Kurzfassung steht in der
 [Schnellanleitung](SCHNELLANLEITUNG.md).
 
-Stand: Version 0.2.3.
+Stand: Version 0.3.0.
 
 ## Inhalt
 
 1. [Überblick](#1-überblick)
 2. [Controller einrichten](#2-controller-einrichten)
 3. [Helfer einrichten](#3-helfer-einrichten)
-4. [Browser-Erweiterung](#4-browser-erweiterung)
+4. [Firefox-Erweiterung](#4-firefox-erweiterung)
 5. [Browser vorbereiten](#5-browser-vorbereiten)
 6. [GPU und Treiber](#6-gpu-und-treiber)
 7. [Netzwerk und Firewall](#7-netzwerk-und-firewall)
@@ -20,6 +20,7 @@ Stand: Version 0.2.3.
 10. [Prüfen, ob alles läuft](#10-prüfen-ob-alles-läuft)
 11. [Fehlersuche](#11-fehlersuche)
 12. [Dateien, Protokolle, Deinstallation](#12-dateien-protokolle-deinstallation)
+13. [Wiedergabe mit VLC (Windows, macOS, andere)](#13-wiedergabe-mit-vlc-windows-macos-andere)
 
 ---
 
@@ -39,24 +40,18 @@ Quelle (SRT/RTP/UDP/RTSP/HLS) ──────────────► Helf
 | **Controller** | Docker-Host bzw. Align Controller | Oberfläche, Anmeldung, Quellenliste, Layouts, zentrales Protokoll, Downloads. Fasst **nie** Mediendaten an. |
 | **Helfer** | PC des Nutzers | Empfängt die Ströme direkt mit FFmpeg, analysiert sie, gibt sie über `127.0.0.1:8765` an den Browser. |
 | **Browser** | PC des Nutzers | Dekodiert per WebCodecs auf der GPU, zeigt bis zu 6 Fenster. |
-| **Erweiterung** | im Browser | Startet/beendet den Helfer über Native Messaging, verwaltet zugelassene Controller. Empfängt keine Medien. |
+| **Erweiterung** | in Firefox | Startet/beendet den Helfer über Native Messaging, verwaltet zugelassene Controller. Empfängt keine Medien. |
 
 Warum es den Helfer braucht: Browser (auch Erweiterungen) können weder UDP/Multicast, SRT oder RTSP empfangen
-noch FFmpeg ausführen.
+noch FFmpeg ausführen. Wo es kein Helfer-Paket gibt, übernimmt **VLC** Empfang und Anzeige (Abschnitt 13).
 
 ### Unterstützte Systeme
 
-| | Linux | macOS | Windows |
-|---|---|---|---|
-| Helfer | `.deb` für Debian 13 und Ubuntu/TUXEDO OS 24.04 (amd64); Archiv für andere Distributionen (glibc ≥ 2.39) | `.pkg` für die aktuelle macOS-Version (Apple Silicon) | `.msi` für Windows 10 und 11 (x64) |
-| Chrome | ✔ | ✔ | ✔ |
-| Edge | ✔ | ✔ | ✔ |
-| Firefox | ✔ ab 130 | ✔ ab 130 | ✔ ab 130 |
-| Hardware-Dekodierung im Helfer | VA-API, CUDA | VideoToolbox | D3D11VA, DXVA2, CUDA |
-
-> Die Pakete richten Native Messaging systemweit ein (Windows/macOS: Chrome, Edge, Firefox; Debian/Ubuntu: Chromium,
-> Firefox). Unter Linux für Google Chrome und Microsoft Edge einmal `stream-analyzer native-install` ausführen.
-> Windows- und macOS-Pakete sind nicht signiert (siehe 3.2 und 3.3).
+| System | Wiedergabe | Analyse, Protokoll, 6 Fenster |
+|---|---|---|
+| Debian 13, Ubuntu/TUXEDO OS 24.04 (amd64) | Helfer (`.deb`) + Firefox ab 130 mit Erweiterung | ja |
+| wie oben, aber anderer Browser | Helfer von Hand starten (Abschnitt 9) oder VLC | mit Helfer |
+| Windows, macOS, andere Linux-Distributionen | VLC (Abschnitt 13) | nein |
 
 ---
 
@@ -66,12 +61,12 @@ noch FFmpeg ausführen.
 
 ```bash
 # Variante A: aus der .app-Datei (Release-Anhang)
-docker load -i stream-analyzer-0.2.3.app
+docker load -i stream-analyzer-0.3.0.app
 # Variante B: aus der GitHub-Container-Registry (bei privatem Repository vorher: docker login ghcr.io)
-docker pull ghcr.io/traxpoint/stream-analyzer:0.2.3 && docker tag ghcr.io/traxpoint/stream-analyzer:0.2.3 stream-analyzer:0.2.3
+docker pull ghcr.io/traxpoint/stream-analyzer:0.3.0 && docker tag ghcr.io/traxpoint/stream-analyzer:0.3.0 stream-analyzer:0.3.0
 
 docker run -d --restart unless-stopped --name stream-analyzer \
-  -p 8443:8443 -v sa-data:/data stream-analyzer:0.2.3
+  -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.0
 ```
 
 * Aufruf: `https://<adresse>:8443`. Das Zertifikat ist selbstsigniert; die Warnung einmal bestätigen oder ein
@@ -92,143 +87,43 @@ vorbereitet (siehe `HINWEIS-ALIGN-CONTROLLER.txt`).
 
 ## 3. Helfer einrichten
 
-Die Installationspakete stehen im GitHub-Release (`Traxpoint/streamanalyzer` → *Releases*).
+Die Installationspakete stehen in den **Downloads** der Controller-Oberfläche und im GitHub-Release
+(`Traxpoint/streamanalyzer` → *Releases*).
 
 ### 3.1 Debian und Ubuntu (.deb)
 
 | System | Paket |
 |---|---|
-| Debian 13 „trixie“ | `stream-analyzer_0.2.3+deb13_amd64.deb` |
-| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.2.3+ubuntu24.04_amd64.deb` |
+| Debian 13 „trixie“ | `stream-analyzer_0.3.0+deb13_amd64.deb` |
+| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.3.0+ubuntu24.04_amd64.deb` |
 
 ```bash
-sudo apt install ./stream-analyzer_0.2.3+ubuntu24.04_amd64.deb
-stream-analyzer native-install      # einmal je Benutzer, für Google Chrome / Edge / Brave / Vivaldi
+sudo apt install ./stream-analyzer_0.3.0+ubuntu24.04_amd64.deb
 ```
 
 Das Paket folgt den Debian-Regeln: FFmpeg kommt aus den Paketquellen der Distribution, das Programm liegt in
 `/usr/bin/stream-analyzer`, die Handbuchseite unter `man stream-analyzer`, die Anleitungen unter
-`/usr/share/doc/stream-analyzer/`. Native Messaging ist systemweit für **Chromium** und **Firefox** eingerichtet;
-die Browser-Erweiterung liegt entpackt in `/usr/share/stream-analyzer/extension`.
+`/usr/share/doc/stream-analyzer/`. Native Messaging ist systemweit für **Firefox** eingerichtet.
 Entfernen: `sudo apt remove stream-analyzer`.
 
-**Andere Distributionen** (Fedora 40+, Arch …): Archiv aus den Downloads der Controller-Oberfläche nehmen –
-`stream-analyzer-helper-0.2.3-linux-x86_64.tar.gz` (bringt FFmpeg mit, braucht glibc ≥ 2.39):
-
-```bash
-mkdir -p ~/Programme && cd ~/Programme
-tar xzf ~/Downloads/stream-analyzer-helper-0.2.3-linux-x86_64.tar.gz
-cd stream-analyzer-helper-0.2.3-linux-x86_64
-./install-browser.sh
-```
+**Andere Distributionen, Windows, macOS:** kein Helfer-Paket, Wiedergabe mit VLC (Abschnitt 13).
 
 **Firefox als Flatpak** wird nicht unterstützt (Native Messaging ist dort gesperrt) – Firefox aus dem Paket
 oder als Snap nehmen.
 
-### 3.2 Windows 10 und 11 (.msi)
+### 3.2 Aus dem Quelltext bauen
 
-1. `stream-analyzer-0.2.3-windows-x64.msi` doppelklicken. Weil das Paket (noch) nicht signiert ist, zeigt
-   SmartScreen „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
-2. Installiert wird nach `C:\Program Files\StreamAnalyzer` (Programm, FFmpeg, Erweiterung, Anleitungen). Native
-   Messaging wird systemweit für **Chrome, Edge und Firefox** eingetragen – kein weiterer Schritt nötig.
-3. Startmenü → *StreamAnalyzer*: **Helfer** (startet den Helfer von Hand), **Anleitung**,
-   **Browser-Erweiterung (Ordner)**.
-4. Unbeaufsichtigt (Softwareverteilung): `msiexec /i stream-analyzer-0.2.3-windows-x64.msi /qn`.
-   Entfernen über *Einstellungen → Apps* oder `msiexec /x … /qn`.
-
-### 3.3 macOS (.pkg)
-
-1. `stream-analyzer-0.2.3-macos-arm64.pkg` öffnen. Das Paket ist für die aktuelle macOS-Version und Apple Silicon
-   gebaut. Weil es (noch) nicht von Apple beglaubigt ist, blockiert Gatekeeper den ersten Versuch: *Systemeinstellungen
-   → Datenschutz & Sicherheit* → **Dennoch öffnen**.
-2. Installiert werden `/usr/local/bin/stream-analyzer` (mit gebündeltem FFmpeg) und Native Messaging systemweit für
-   **Chrome, Edge, Chromium und Firefox**. Erweiterung und Anleitungen liegen in
-   `/Library/Application Support/StreamAnalyzer/`.
-3. Entfernen: `sudo "/Library/Application Support/StreamAnalyzer/uninstall.sh"`.
-
-### 3.4 Aus dem Quelltext bauen (alle Systeme)
-
-Für Entwickler oder andere Architekturen. Linux: siehe README (*Entwicklung*), danach
-`stream-analyzer native-install`.
-
-#### macOS
-
-1. Werkzeuge installieren ([Homebrew](https://brew.sh)):
-   ```bash
-   brew install ffmpeg pkg-config rustup
-   rustup-init -y && source ~/.cargo/env
-   xcode-select --install   # falls noch nicht vorhanden
-   ```
-2. Bauen:
-   ```bash
-   git clone https://github.com/Traxpoint/streamanalyzer.git && cd streamanalyzer
-   git checkout v0.2.3
-   cargo build --release
-   mkdir -p ~/Applications/StreamAnalyzer
-   cp target/release/stream-analyzer ~/Applications/StreamAnalyzer/
-   ```
-3. Für die Browser einrichten:
-   ```bash
-   ~/Applications/StreamAnalyzer/stream-analyzer native-install
-   ```
-   Die Manifeste landen in `~/Library/Application Support/<Browser>/NativeMessagingHosts/`.
-4. Browser neu starten.
-
-Die FFmpeg-Bibliotheken kommen von Homebrew; nach einem `brew upgrade ffmpeg` mit neuer Hauptversion den Helfer
-neu bauen.
-
-#### Windows
-
-1. Werkzeuge installieren (PowerShell):
-   ```powershell
-   winget install Rustlang.Rustup Microsoft.VisualStudio.2022.BuildTools LLVM.LLVM Git.Git
-   ```
-   In den Build Tools die Arbeitslast **„Desktopentwicklung mit C++“** auswählen.
-2. FFmpeg als **shared**-Build mit Entwicklerdateien besorgen, z. B. von
-   [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases) die Datei
-   `ffmpeg-n7.1-latest-win64-gpl-shared-7.1.zip`, nach `C:\ffmpeg` entpacken (darin `bin`, `include`, `lib`).
-3. Bauen:
-   ```powershell
-   $env:FFMPEG_DIR = "C:\ffmpeg"
-   $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
-   git clone https://github.com/Traxpoint/streamanalyzer.git; cd streamanalyzer
-   git checkout v0.2.3
-   cargo build --release
-   New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\StreamAnalyzer" | Out-Null
-   Copy-Item target\release\stream-analyzer.exe, C:\ffmpeg\bin\*.dll "$env:LOCALAPPDATA\StreamAnalyzer\"
-   ```
-4. Für die Browser einrichten:
-   ```powershell
-   & "$env:LOCALAPPDATA\StreamAnalyzer\stream-analyzer.exe" native-install
-   ```
-   Das legt `native-host.bat` und die Manifeste in `%APPDATA%\stream-analyzer` ab und trägt sie in der
-   Registry ein (`HKCU\Software\Google\Chrome\…`, `…\Microsoft\Edge\…`, `…\Mozilla\…\NativeMessagingHosts`).
-5. Browser neu starten.
+Für Entwickler: siehe README (*Entwicklung*), danach einmal `stream-analyzer native-install` ausführen (richtet
+Firefox für den aktuellen Benutzer ein).
 
 ---
 
-## 4. Browser-Erweiterung
+## 4. Firefox-Erweiterung
 
-Die ZIP-Dateien stehen in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
+Die ZIP-Datei steht in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
+`stream-analyzer-extension-0.3.0-firefox.zip` (ID `streamanalyzer@traxpoint.de`).
 
-* `stream-analyzer-extension-0.2.3-chromium.zip` – Chrome und Edge (feste ID `ndjmmecabalcinkdkamjpjgdkdmhjmaf`)
-* `stream-analyzer-extension-0.2.3-firefox.zip` – Firefox (ID `streamanalyzer@traxpoint.de`)
-
-### 4.1 Chrome (alle Systeme)
-
-1. ZIP in einen **festen** Ordner entpacken (Linux z. B. `~/Programme/stream-analyzer-extension`,
-   macOS `~/Applications/StreamAnalyzer/extension`, Windows `%LOCALAPPDATA%\StreamAnalyzer\extension`).
-   Wird der Ordner gelöscht, verschwindet die Erweiterung.
-2. `chrome://extensions` öffnen → rechts oben **Entwicklermodus** einschalten.
-3. **Entpackte Erweiterung laden** → den Ordner wählen.
-4. Über das Puzzle-Symbol die Erweiterung **anheften**.
-
-### 4.2 Edge (alle Systeme)
-
-Wie Chrome, Adresse `edge://extensions`, Schalter **Entwicklermodus** links unten.
-Unter Windows weist Edge beim Start gelegentlich auf Erweiterungen im Entwicklermodus hin – **Beibehalten** wählen.
-
-### 4.3 Firefox (alle Systeme)
+### 4.1 Installieren
 
 Firefox installiert dauerhaft nur Erweiterungen, die **von Mozilla signiert** sind.
 
@@ -240,14 +135,11 @@ Firefox installiert dauerhaft nur Erweiterungen, die **von Mozilla signiert** si
 * Firefox ESR, Developer Edition und Nightly können unsignierte Erweiterungen laden
   (`about:config` → `xpinstall.signatures.required` = `false`).
 
-### 4.4 Verteilung im Unternehmen
+### 4.2 Verteilung im Unternehmen
 
-* **Chrome/Edge:** Richtlinie `ExtensionInstallForcelist` mit einer selbst gehosteten `.crx` samt Update-XML
-  oder über den Chrome Web Store bzw. die Edge-Add-ons. Bekommt die Erweiterung dort eine andere ID, diese beim
-  Helfer zulassen: `stream-analyzer native-install --chrome-id <id>`.
-* **Firefox:** signierte `.xpi` per Richtlinie `ExtensionSettings` (`installation_mode: force_installed`).
+Signierte `.xpi` per Richtlinie `ExtensionSettings` (`installation_mode: force_installed`).
 
-### 4.5 Controller zulassen
+### 4.3 Controller zulassen
 
 1. Auf das Symbol der Erweiterung klicken. Oben steht der Zustand des Helfers (**läuft**, **gestoppt** oder
    **nicht eingerichtet**).
@@ -266,19 +158,14 @@ gehen nur über das Popup.
 
 ## 5. Browser vorbereiten
 
-| Einstellung | Chrome | Edge | Firefox |
-|---|---|---|---|
-| Grafikbeschleunigung | *Einstellungen → System → „Grafikbeschleunigung verwenden, wenn verfügbar“* | *Einstellungen → System und Leistung → „Grafikbeschleunigung verwenden, wenn verfügbar“* | *Einstellungen → Allgemein → Leistung → „Hardwarebeschleunigung verwenden, wenn verfügbar“* |
-| Prüfen | `chrome://gpu` → „Video Decode: Hardware accelerated“ | `edge://gpu` | `about:support` → „Media“ / „HARDWARE_VIDEO_DECODING“ |
-| Zugriff auf lokale Netzwerkgeräte | beim ersten Öffnen **Zulassen** | beim ersten Öffnen **Zulassen** | – |
-| Ton | Autoplay erlaubt nach dem ersten Klick | wie Chrome | Wiedergabe-Symbol in der Adresszeile → Ton zulassen |
+| Einstellung | Firefox |
+|---|---|
+| Grafikbeschleunigung | *Einstellungen → Allgemein → Leistung → „Hardwarebeschleunigung verwenden, wenn verfügbar“* |
+| Prüfen | `about:support` → „Media“ / „HARDWARE_VIDEO_DECODING“ |
+| Ton | Wiedergabe-Symbol in der Adresszeile → Ton zulassen |
 
-**Linux + Chrome/Edge:** Die Hardware-Dekodierung ist dort oft standardmäßig aus. In `chrome://flags` den
-Eintrag **„Hardware-accelerated video decode“** auf *Enabled* stellen, neu starten und in `chrome://gpu`
-prüfen. Mit NVIDIA zusätzlich `nvidia-vaapi-driver` installieren.
-
-**Linux + Firefox:** VA-API ist bei Intel und AMD ab Firefox 115 eingeschaltet, sobald der Treiber da ist
-(siehe 6.1).
+VA-API ist bei Intel und AMD ab Firefox 115 eingeschaltet, sobald der Treiber da ist (siehe Abschnitt 6).
+In Chrome oder Edge (ohne Erweiterung) beim ersten Öffnen den **Zugriff auf lokale Netzwerkgeräte** zulassen.
 
 ---
 
@@ -289,9 +176,7 @@ Die Hardware wird an zwei Stellen genutzt:
 * **Im Browser (WebCodecs):** H.264, HEVC (je nach Browser/System), VP9, AV1, AAC, Opus. Das ist der
   Normalfall.
 * **Im Helfer (FFmpeg):** für alles, was der Browser nicht kann (z. B. MPEG-2, AC-3, ProRes, JPEG 2000). Der
-  Helfer probiert der Reihe nach CUDA, VA-API, D3D11VA, DXVA2, VideoToolbox und fällt sonst auf Software zurück.
-
-### 6.1 Linux
+  Helfer probiert der Reihe nach CUDA und VA-API und fällt sonst auf Software zurück.
 
 | GPU | Pakete (Ubuntu/Debian) | Prüfen |
 |---|---|---|
@@ -300,16 +185,7 @@ Die Hardware wird an zwei Stellen genutzt:
 | AMD | `sudo apt install mesa-va-drivers vainfo` | wie oben |
 | NVIDIA | proprietärer Treiber (`sudo ubuntu-drivers install`), für den Browser zusätzlich `nvidia-vaapi-driver` | `nvidia-smi`; der Helfer nutzt CUDA |
 
-Bei Laptops mit zwei GPUs entscheidet der Browser selbst; `chrome://gpu` zeigt, welche benutzt wird.
-
-### 6.2 macOS
-
-Nichts zu installieren: Browser und Helfer nutzen VideoToolbox.
-
-### 6.3 Windows
-
-Aktuellen Grafiktreiber vom Hersteller (Intel, AMD, NVIDIA) installieren. Für HEVC im Browser ggf. die
-„HEVC-Videoerweiterungen“ aus dem Microsoft Store. Der Helfer nutzt D3D11VA bzw. CUDA.
+Bei Laptops mit zwei GPUs entscheidet der Browser selbst.
 
 ---
 
@@ -330,13 +206,6 @@ Der Helfer lauscht nur auf `127.0.0.1:8765` – dafür ist keine Freigabe nötig
   echo 'net.core.rmem_max=26214400' | sudo tee /etc/sysctl.d/90-streamanalyzer.conf
   sudo sysctl --system
   ```
-* **macOS:** Beim ersten Empfang fragt die Firewall, ob `stream-analyzer` eingehende Verbindungen annehmen darf
-  → **Erlauben**.
-* **Windows:** Beim ersten Empfang fragt die Windows-Firewall → für **private Netzwerke** zulassen. Oder:
-  ```powershell
-  New-NetFirewallRule -DisplayName "StreamAnalyzer" -Direction Inbound -Protocol UDP `
-    -Program "$env:LOCALAPPDATA\StreamAnalyzer\stream-analyzer.exe" -Action Allow -Profile Private,Domain
-  ```
 
 ---
 
@@ -345,11 +214,8 @@ Der Helfer lauscht nur auf `127.0.0.1:8765` – dafür ist keine Freigabe nötig
 Mit [TSDuck](https://tsduck.io) prüft der Helfer MPEG-TS über UDP/RTP zusätzlich auf Continuity-Fehler und
 PCR-Jitter (ETR 290). Ohne TSDuck laufen alle übrigen Prüfungen trotzdem.
 
-| System | Installation |
-|---|---|
-| Linux | `.deb`/`.rpm` von den [TSDuck-Releases](https://github.com/tsduck/tsduck/releases) (Ubuntu 24.04: `tsduck_*.ubuntu24_amd64.deb`, `sudo apt install ./tsduck_*.deb`) |
-| macOS | `brew install tsduck` |
-| Windows | Installer `TSDuck-Win64-*.exe` von den TSDuck-Releases |
+`.deb` von den [TSDuck-Releases](https://github.com/tsduck/tsduck/releases) laden (Ubuntu 24.04:
+`tsduck_*.ubuntu24_amd64.deb`) und mit `sudo apt install ./tsduck_*.deb` installieren.
 
 Prüfen: `tsp --version`. Der Helfer findet `tsp` über den Suchpfad; sonst Pfad mit `SA_TSP=/pfad/zu/tsp` setzen,
 abschalten mit `SA_TSDUCK=off`.
@@ -361,35 +227,27 @@ abschalten mit `SA_TSDUCK=off`.
 **Von Hand:**
 
 ```bash
-# Linux (Paket)
-./start-helper.sh --allow-origin https://192.168.50.10:8443
-# macOS / Windows
 stream-analyzer helper --allow-origin https://192.168.50.10:8443
 ```
 
 Ohne `--allow-origin` zeigt die Controller-Seite **„Controller im Helfer zulassen“**; ein Klick öffnet eine
 Bestätigungsseite des Helfers, danach ist der Controller dauerhaft eingetragen.
 
-**Automatisch beim Anmelden:**
+**Automatisch beim Anmelden** (systemd): `~/.config/systemd/user/stream-analyzer-helper.service`
 
-* **Linux (systemd):** `~/.config/systemd/user/stream-analyzer-helper.service`
-  ```ini
-  [Unit]
-  Description=StreamAnalyzer Helfer
+```ini
+[Unit]
+Description=StreamAnalyzer Helfer
 
-  [Service]
-  ExecStart=%h/Programme/stream-analyzer-helper-0.2.3-linux-x86_64/start-helper.sh
-  Restart=on-failure
+[Service]
+ExecStart=/usr/bin/stream-analyzer helper
+Restart=on-failure
 
-  [Install]
-  WantedBy=default.target
-  ```
-  `systemctl --user enable --now stream-analyzer-helper`
-* **macOS (launchd):** `~/Library/LaunchAgents/de.traxpoint.streamanalyzer.plist` mit
-  `ProgramArguments` = `…/stream-analyzer`, `helper` und `RunAtLoad` = `true`, dann
-  `launchctl load ~/Library/LaunchAgents/de.traxpoint.streamanalyzer.plist`.
-* **Windows:** Aufgabenplanung → *Einfache Aufgabe* → Trigger *Bei Anmeldung* → Programm
-  `%LOCALAPPDATA%\StreamAnalyzer\stream-analyzer.exe`, Argumente `helper`.
+[Install]
+WantedBy=default.target
+```
+
+`systemctl --user enable --now stream-analyzer-helper`
 
 ---
 
@@ -399,7 +257,7 @@ Bestätigungsseite des Helfers, danach ist der Controller dauerhaft eingetragen.
 2. Controller-Seite: oben rechts **„Helfer verbunden · <Version>“**.
 3. Quelle starten, auf **Details** (ⓘ) im Fenster klicken:
    * `webcodecs` = der Browser dekodiert (GPU, wenn freigegeben – siehe Abschnitt 5),
-   * `ffmpeg:vaapi`, `ffmpeg:cuda`, `ffmpeg:d3d11va`, `ffmpeg:videotoolbox` = Helfer dekodiert auf der GPU,
+   * `ffmpeg:vaapi`, `ffmpeg:cuda` = Helfer dekodiert auf der GPU,
    * `ffmpeg:sw` = Helfer dekodiert in Software (Treiber fehlt oder Codec ohne Hardware-Unterstützung).
 4. **Protokoll** öffnen: Meldungen zu Aussetzern, Fehlern, Schwarzbild, Standbild, Stille, Bitrate, TSDuck.
 5. Auf der Kommandozeile: `stream-analyzer probe udp://@239.10.10.10:5000` zeigt, ob die Quelle überhaupt ankommt.
@@ -410,14 +268,13 @@ Bestätigungsseite des Helfers, danach ist der Controller dauerhaft eingetragen.
 
 | Anzeige | Ursache | Lösung |
 |---|---|---|
-| Popup: **„nicht eingerichtet“** | Native Messaging fehlt oder Browser nicht neu gestartet | `install-browser.sh` bzw. `native-install` ausführen, Browser **ganz** beenden und neu starten |
-| Popup: Fehler beim Starten, „Helfer antwortet nicht“ | Port 8765 belegt oder Bibliotheken fehlen | `helper.log` ansehen (Abschnitt 12); belegten Port prüfen: Linux/macOS `lsof -i :8765`, Windows `netstat -ano \| findstr 8765` |
-| Popup zeigt „nicht eingerichtet“ nach Verschieben des Helfer-Ordners | Pfad im Manifest stimmt nicht mehr | `install-browser.sh` im neuen Ordner erneut ausführen |
+| Popup: **„nicht eingerichtet“** | Native Messaging fehlt oder Browser nicht neu gestartet | Paket installieren (3.1), Firefox **ganz** beenden und neu starten |
+| Popup: Fehler beim Starten, „Helfer antwortet nicht“ | Port 8765 belegt oder Bibliotheken fehlen | `helper.log` ansehen (Abschnitt 12); belegten Port prüfen: `lsof -i :8765` |
 | Seite: **„Helfer nicht erreichbar“**, Erweiterung startet ihn nicht | Seitenzugriff in der Erweiterung nicht erlaubt oder Adresse mit anderem Port zugelassen | Im Popup Controller entfernen, mit genauer Adresse (inkl. Port) neu zulassen und Zugriff erlauben |
 | Seite: **„Controller nicht zugelassen“** | Adresse im Helfer fehlt | Im Popup zulassen oder Knopf „Controller im Helfer zulassen“ |
 | Chrome/Edge: Seite erreicht den Helfer nicht | „Zugriff auf lokale Netzwerkgeräte“ abgelehnt | Schloss-Symbol in der Adresszeile → Website-Einstellungen → Lokales Netzwerk → **Zulassen** |
-| Firefox: Erweiterung nach Neustart weg | nur temporär geladen | signierte Fassung installieren (4.3) |
-| Linux Firefox als Flatpak: „nicht eingerichtet“ | Flatpak sperrt Native Messaging | Firefox als `.deb` oder Snap verwenden |
+| Firefox: Erweiterung nach Neustart weg | nur temporär geladen | signierte Fassung installieren (4.1) |
+| Firefox als Flatpak: „nicht eingerichtet“ | Flatpak sperrt Native Messaging | Firefox als `.deb` oder Snap verwenden |
 | Schwarzes Fenster, Zeit läuft | Quelle liefert, Codec wird nicht dargestellt | Details ansehen; ggf. Treiber (Abschnitt 6) |
 | „Keine Daten“ / Aussetzer bei Multicast | IGMP, VLAN, Firewall | Abschnitt 7; `probe` auf der Kommandozeile |
 | Bildfehler bei hoher Bitrate (Linux) | UDP-Puffer zu klein | `rmem_max` erhöhen (Abschnitt 7) |
@@ -427,17 +284,48 @@ Bestätigungsseite des Helfers, danach ist der Controller dauerhaft eingetragen.
 
 ## 12. Dateien, Protokolle, Deinstallation
 
-| | Linux / macOS | Windows |
-|---|---|---|
-| Konfiguration | `~/.config/stream-analyzer/` | `%APPDATA%\stream-analyzer\` |
-| Zugelassene Controller | `helper.json` | `helper.json` |
-| Protokoll des Helfers (bei Start über die Erweiterung) | `helper.log` | `helper.log` |
-| Analyse-Protokoll | `logs/analysis-JJJJ-MM-TT.jsonl` (30 Tage) | wie links |
-| Native-Messaging-Startskript | `native-host.sh` | `native-host.bat` + Manifeste |
+| | Pfad |
+|---|---|
+| Konfiguration | `~/.config/stream-analyzer/` |
+| Zugelassene Controller | `helper.json` |
+| Protokoll des Helfers (bei Start über die Erweiterung) | `helper.log` |
+| Analyse-Protokoll | `logs/analysis-JJJJ-MM-TT.jsonl` (30 Tage) |
 
 **Deinstallation:**
 
-1. Erweiterung im Browser entfernen.
-2. Native Messaging austragen: `./install-browser.sh --uninstall` bzw. `stream-analyzer native-install --uninstall`.
-3. Helfer-Ordner und den Konfigurationsordner löschen.
+1. Erweiterung in Firefox entfernen.
+2. `sudo apt remove stream-analyzer`; wer `native-install` benutzt hat, vorher `stream-analyzer native-install --uninstall`.
+3. Den Konfigurationsordner löschen.
 4. Controller: `docker rm -f stream-analyzer` und, falls auch die Daten weg sollen, `docker volume rm sa-data`.
+
+**Umstieg von 0.2.x:** Die Pakete für Windows und macOS, das Linux-Archiv und die Erweiterung für Chrome/Edge gibt es
+nicht mehr. Unter Windows und macOS den alten Helfer deinstallieren und VLC nehmen; die Controller-Seite spricht
+ihn dort ab 0.3.0 nicht mehr an.
+
+---
+
+## 13. Wiedergabe mit VLC (Windows, macOS, andere)
+
+1. [VLC von videolan.org](https://www.videolan.org/vlc/) installieren.
+2. Controller-Seite öffnen, anmelden, in einem Fenster die Quelle wählen und **▶** (oder **VLC**) drücken.
+3. Der Browser lädt eine kleine Datei `vlc-<name>.xspf`. Diese öffnen – VLC startet und empfängt die Quelle direkt.
+   In Chrome und Edge lässt sich im Menü des Downloads „Dateien dieses Typs immer öffnen“ einschalten, in Firefox
+   *Einstellungen → Allgemein → Anwendungen*; danach genügt ein Klick auf ▶.
+
+Öffnet sich ein anderes Programm: Rechtsklick auf die Datei → *Öffnen mit* → VLC → immer verwenden. Oder die im Fenster
+angezeigte Adresse in VLC unter *Medien → Netzwerkstream öffnen* (macOS: *Ablage → Netzwerk öffnen*) eintragen.
+
+Die Oberfläche übersetzt die Adressen für VLC: Multicast bekommt das nötige `@`, SRT-Latenz wird von Mikro- in
+Millisekunden umgerechnet, FFmpeg-eigene Angaben fallen weg.
+
+| Quelle | VLC (videolan.org, Windows/macOS) | VLC aus Debian/Ubuntu |
+|---|---|---|
+| UDP/Multicast, RTP, SRT (Caller, auch mit Passwort), HLS/HTTP | ja | ja |
+| RTSP | ja | nein (dort ohne RTSP gebaut) – Helfer oder VLC als Snap |
+| SRT als Listener (`mode=listener`) | ab VLC 3.0.24 | erst mit VLC 3.0.24 |
+| RIST, RTSPS | nein | nein |
+
+* **Firewall:** Beim ersten Empfang von UDP, RTP oder SRT fragt Windows bzw. macOS → für VLC **zulassen**.
+* **Multicast mit mehreren Netzwerkkarten:** VLC nimmt die Karte, die das System für Multicast wählt. Kommt kein Bild,
+  die andere Karte (z. B. WLAN) testweise abschalten.
+* Mit VLC gibt es keine Analyse, kein Protokoll und kein gemeinsames Raster – dafür ist der Helfer nötig.

@@ -77,18 +77,15 @@ enum Cmd {
     },
     /// Native-Messaging-Host für die Browser-Erweiterung (wird vom Browser gestartet)
     NativeHost {
-        /// Vom Browser angehängte Angaben (Origin der Erweiterung bzw. Manifest-Pfad)
+        /// Vom Browser angehängte Angaben (Manifest-Pfad und Kennung der Erweiterung)
         #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
         browser_args: Vec<String>,
     },
-    /// Native-Messaging-Host für Chrome, Edge, Chromium und Firefox einrichten
+    /// Native-Messaging-Host für Firefox einrichten (je Benutzer; das Paket richtet ihn systemweit ein)
     NativeInstall {
         /// Einträge wieder entfernen
         #[arg(long)]
         uninstall: bool,
-        /// Weitere Chrome/Edge-Erweiterungs-ID zulassen (z. B. aus dem Chrome Web Store)
-        #[arg(long = "chrome-id")]
-        chrome_id: Vec<String>,
         /// Weitere Firefox-Erweiterungs-ID zulassen
         #[arg(long = "firefox-id")]
         firefox_id: Vec<String>,
@@ -99,9 +96,6 @@ enum Cmd {
         /// Pfad des Programms, das der Browser starten soll
         #[arg(long)]
         path: String,
-        /// Manifest für Firefox statt Chrome/Edge/Chromium
-        #[arg(long)]
-        firefox: bool,
     },
     /// Quelle mit FFmpeg öffnen und Ströme als JSON ausgeben
     Probe { url: String },
@@ -130,7 +124,7 @@ fn main() -> Result<()> {
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     // Direkter Aufruf durch den Browser (Manifest zeigt auf das Programm selbst, ohne Startskript):
-    // Chrome/Edge übergeben "chrome-extension://<id>/", Firefox den Pfad des Manifests + die ID.
+    // Firefox übergibt den Pfad des Manifests und die Kennung der Erweiterung.
     let args: Vec<String> = std::env::args().skip(1).collect();
     if native::invoked_by_browser(&args) {
         return native::run(&args);
@@ -173,14 +167,11 @@ fn main() -> Result<()> {
         Cmd::NativeHost { browser_args } => native::run(&browser_args),
         Cmd::NativeInstall {
             uninstall,
-            chrome_id,
             firefox_id,
-        } => native::install(uninstall, chrome_id, firefox_id),
-        Cmd::NativeManifest { path, firefox } => {
+        } => native::install(uninstall, firefox_id),
+        Cmd::NativeManifest { path } => {
             let m = native::manifest(
                 std::path::Path::new(&path),
-                firefox,
-                &[native::CHROME_ID.to_string()],
                 &[native::FIREFOX_ID.to_string()],
             );
             println!("{}", serde_json::to_string_pretty(&m)?);

@@ -54,13 +54,17 @@ jobs:
           git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
           git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
       - name: FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y pkg-config clang ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
+        run: sudo apt-get update && sudo apt-get install -y pkg-config clang ffmpeg vlc-bin vlc-plugin-base vlc-plugin-access-extra libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - run: cargo build --locked
       - name: Ende-zu-Ende (Datei mit absichtlichen CC-Fehlern)
         run: test/e2e-analyze.sh target/debug/stream-analyzer
+      - name: Wiedergabe mit VLC (echte Ströme über die .xspf-Datei der Oberfläche)
+        run: |
+          node --test test/vlc.test.js
+          node test/e2e-vlc.js
       - name: Browser-Erweiterung prüfen und packen
         run: |
           for f in extension/*.js static/*.js; do node --check "$f"; done
@@ -85,7 +89,7 @@ jobs:
           docker run -d --name sa -p 8443:8443 stream-analyzer:ci
           for i in $(seq 1 30); do curl -skf https://127.0.0.1:8443/healthz && break; sleep 1; done
           curl -skf https://127.0.0.1:8443/api/config
-          docker exec sa ls -la /opt/stream-analyzer/downloads
+          docker exec sa sh -c 'cd /opt/stream-analyzer/downloads && ls -la && ls *+deb13_amd64.deb *+ubuntu24.04_amd64.deb *-firefox.zip'
           docker exec sa stream-analyzer healthcheck
           for i in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' sa)" = healthy ] && break; sleep 2; done
           docker inspect -f '{{.State.Health.Status}}' sa | grep -qx healthy

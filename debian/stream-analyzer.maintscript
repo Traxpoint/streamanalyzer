@@ -1,0 +1,1 @@
+rm_conffile /etc/chromium/native-messaging-hosts/de.traxpoint.streamanalyzer.json 0.3.0~

@@ -48,7 +48,7 @@
   "message": "Aktueller Tab"
  },
  "installHint": {
-  "message": "Der Helfer ist auf diesem PC noch nicht für den Browser eingerichtet. Helfer-Paket vom Controller laden, entpacken und einmal ausführen:"
+  "message": "Der Helfer ist auf diesem PC noch nicht installiert. Paket für Debian oder Ubuntu vom Controller laden, installieren und Firefox neu starten:"
  },
  "badOrigin": {
   "message": "Ungültige Adresse. Erwartet z. B. https://align:8443"

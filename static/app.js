@@ -29,6 +29,7 @@ const App = {
   players: [],
   count: 4,
   helperOk: false,
+  vlcMode: false, // Controller-Seite auf einem System ohne Helfer-Paket: ▶ öffnet VLC
   log: [],
   pendingEvents: [],
   layoutTimer: null,
@@ -125,9 +126,15 @@ async function afterLogin() {
     fillSourceList();
     setInterval(flushEvents, 2000);
   }
+  App.vlcMode = App.mode === "controller" && !Vlc.helperPlatform(navigator.userAgent);
+  document.body.classList.toggle("vlcmode", App.vlcMode);
   buildUi(await loadLayout());
-  checkHelper();
-  setInterval(checkHelper, 10000);
+  if (App.vlcMode) {
+    showVlcBanner();
+  } else {
+    checkHelper();
+    setInterval(checkHelper, 10000);
+  }
   requestAnimationFrame(animate);
 }
 
@@ -173,7 +180,7 @@ window.addEventListener("message", ev => {
   if (ev.data.sa === "ext-res" && Ext.pending.has(ev.data.id)) {
     Ext.pending.get(ev.data.id)(ev.data.result || { ok: false });
     Ext.pending.delete(ev.data.id);
-  } else if (ev.data.sa === "ext-hello" && !App.helperOk && App.mode === "controller") {
+  } else if (ev.data.sa === "ext-hello" && !App.helperOk && App.mode === "controller" && !App.vlcMode) {
     checkHelper();
   }
 });
@@ -192,6 +199,44 @@ async function startViaExtension() {
   const r = await extCall("start");
   if (!r.ok) throw new Error(r.error || "start");
   await checkHelper();
+}
+
+// ---------- VLC (Systeme ohne Helfer-Paket, sonst als Alternative) ----------
+function vlcLink() {
+  const a = el("a", "", t("vlc.download"));
+  a.href = Vlc.DOWNLOAD_URL;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+function showVlcBanner() {
+  $("#helper-state").textContent = t("vlc.mode");
+  $("#helper-state").className = "pill ok";
+  if (localStorage.getItem("sa_vlc_ok")) return;
+  const b = $("#banner");
+  const ok = el("button", "primary", t("vlc.installed"));
+  ok.onclick = () => { localStorage.setItem("sa_vlc_ok", "1"); b.classList.add("hidden"); };
+  b.replaceChildren(el("span", "", t("vlc.install")), vlcLink(), ok);
+  b.classList.remove("hidden");
+}
+function openInVlc(p, s) {
+  p.stop(true); // VLC empfängt selbst; SRT- und RTSP-Quellen erlauben oft nur einen Empfänger
+  p.url = s.url;
+  p.name = s.name;
+  p.vlc = null;
+  try {
+    p.vlc = Vlc.open(s.url, s.name);
+    p.setState("stopped");
+  } catch (e) {
+    p.setState("error", e.code === "vlc_unsupported" ? t("vlc.unsupported") : e.message);
+  }
+  saveLayout();
+}
+function renderVlcHint(p, box) {
+  const parts = [el("div", "", t("vlc.opened")), el("code", "", p.vlc)];
+  const note = Vlc.note(p.vlc, navigator.userAgent);
+  if (note) parts.push(el("div", "muted", t(note)));
+  box.replaceChildren(...parts);
 }
 
 // ---------- Helfer ----------
@@ -254,7 +299,9 @@ async function showHelperBanner(notAllowed) {
     }
     const cmd = el("div", "cmd");
     cmd.append(el("span", "", t("helper.start") + " "), el("code", "", "stream-analyzer helper --allow-origin " + location.origin));
-    b.append(cmd, el("div", "", t("helper.exthint")));
+    const alt = el("div", "", t("helper.vlchint") + " ");
+    alt.append(vlcLink());
+    b.append(cmd, el("div", "", t("helper.exthint")), alt);
     const retry = el("button", "tb", t("helper.retry"));
     retry.onclick = checkHelper;
     b.append(retry);
@@ -308,7 +355,7 @@ function buildUi(layout) {
   document.querySelectorAll(".lay").forEach(b => { b.onclick = () => { setCount(+b.dataset.count); saveLayout(); }; });
   new ResizeObserver(() => App.players.forEach(p => p.resize())).observe(grid);
   // Gespeicherte Quellen starten nach der ersten Nutzeraktion (Audio braucht eine Geste)
-  App.players.forEach(p => { if (p.url && p.index < App.count) p.start(p.url, p.name); });
+  if (!App.vlcMode) App.players.forEach(p => { if (p.url && p.index < App.count) p.start(p.url, p.name); });
   setupLog();
 }
 
@@ -338,8 +385,14 @@ function wireTile(p, node) {
     e.preventDefault();
     const s = sourceByInput(src.value.trim());
     if (!s.url) return;
+    if (App.vlcMode) { openInVlc(p, s); return; }
+    p.vlc = null;
     p.start(s.url, s.name);
     saveLayout();
+  };
+  $(".vlc", node).onclick = () => {
+    const s = sourceByInput(src.value.trim());
+    if (s.url) openInVlc(p, s); else src.focus();
   };
   $(".stop", node).onclick = () => { p.stop(); saveLayout(); };
   $(".mute", node).onclick = () => { p.toggleMute(); saveLayout(); };
@@ -371,15 +424,20 @@ function renderTile(p) {
   const n = p.root;
   $(".title", n).textContent = p.name && p.name !== p.url ? p.name : (p.url || "");
   const status = $(".status", n);
+  const ph = $(".placeholder", n);
+  const inVlc = !!p.vlc && p.state === "stopped";
   // Zustand + schwerste offene Auffälligkeit
   const open = openIssues(p);
   let cls = { playing: "ok", connecting: "busy", reconnect: "busy", error: "bad" }[p.state] || "idle";
   if (p.state === "playing" && open.some(a => a.level === "error")) cls = "bad";
   else if (p.state === "playing" && open.length) cls = "warn";
   status.className = "status pill " + cls;
-  status.textContent = stateText(p) + (open.length ? " · " + open.map(a => a.code).join(", ") : "");
-  $(".placeholder", n).textContent = p.state === "playing" ? "" : (p.stateDetail || stateText(p));
-  $(".placeholder", n).classList.toggle("hidden", p.state === "playing");
+  status.classList.toggle("hidden", App.vlcMode && !p.stateDetail);
+  status.textContent = (inVlc ? "VLC" : stateText(p)) + (open.length ? " · " + open.map(a => a.code).join(", ") : "");
+  ph.classList.toggle("vlc", inVlc);
+  ph.classList.toggle("hidden", p.state === "playing");
+  if (inVlc) renderVlcHint(p, ph);
+  else ph.textContent = p.state === "playing" ? "" : (p.stateDetail || (App.vlcMode && p.url ? t("vlc.ready") : stateText(p)));
   setIcon($(".mute", n), p.muted || p.volume === 0 ? "muted" : "volume");
   $(".mute", n).classList.toggle("on", !(p.muted || p.volume === 0));
   $(".vol", n).value = Math.round((p.muted ? 0 : p.volume) * 100);

@@ -35,12 +35,12 @@ jobs:
           docker build -t "$image:$tag" -t "$image:latest" .
           docker push "$image:$tag"
           docker push "$image:latest"
-          # Helfer-Paket auch als Release-Datei anhängen
+          # Firefox-Erweiterung auch als Release-Datei anhängen (die .deb hängt packages.yml an)
           id=$(docker create "$image:$tag")
           docker cp "$id:/opt/stream-analyzer/downloads" ./downloads
           docker rm "$id"
           if [ "${{ github.event_name }}" = "release" ]; then
-            gh release upload "$GITHUB_REF_NAME" downloads/* --clobber
+            gh release upload "$GITHUB_REF_NAME" downloads/*-firefox.zip* --clobber
           fi
         env:
           GH_TOKEN: ${{ github.token }}

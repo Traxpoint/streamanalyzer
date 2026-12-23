@@ -1,4 +1,4 @@
-// StreamAnalyzer Helfer – Hintergrund der Erweiterung (Chrome/Edge: Service Worker, Firefox: Event-Seite).
+// StreamAnalyzer Helfer – Hintergrund der Erweiterung (Firefox: Event-Seite).
 //
 // Die Erweiterung empfängt keine Medien. Sie startet und beendet den Helfer über Native Messaging
 // und pflegt die Liste der zugelassenen Controller. Seiten zugelassener Controller bekommen ein
@@ -14,8 +14,8 @@ function native(msg) {
     r => r || { ok: false, error: "keine Antwort" },
     e => {
       const error = String(e && e.message || e);
-      // Chrome: "Specified native messaging host not found.", Firefox: "No such native application …"
-      const missing = /not found|no such native/i.test(error);
+      // Firefox: "No such native application …"
+      const missing = /no such native/i.test(error);
       return { ok: false, installed: missing ? false : undefined, error };
     },
   );

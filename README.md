@@ -15,7 +15,7 @@ Nutzers und werden dort dekodiert – im Browser auf der **GPU** (WebCodecs), we
 
 ![Vier Fenster mit Analyse-Protokoll](docs/bilder/controller.png)
 
-**Anleitungen:** [Schnellanleitung](docs/SCHNELLANLEITUNG.md) · [Ausführliche Anleitung (Linux, macOS, Windows; Chrome, Edge, Firefox)](docs/ANLEITUNG.md) · In der App: **F1**
+**Anleitungen:** [Schnellanleitung](docs/SCHNELLANLEITUNG.md) · [Ausführliche Anleitung](docs/ANLEITUNG.md) · In der App: **F1**
 
 ## Wie es funktioniert
 
@@ -43,8 +43,7 @@ Nutzers und werden dort dekodiert – im Browser auf der **GPU** (WebCodecs), we
 * **Helfer** (`stream-analyzer helper`) auf dem PC des Nutzers: lauscht nur auf `127.0.0.1`, empfängt die
   Quelle direkt mit FFmpeg und reicht die **komprimierten** Pakete an den Browser weiter. Der Browser
   dekodiert per WebCodecs (GPU bevorzugt). Kann der Browser einen Codec nicht (z. B. MPEG-2, MP2, AC-3),
-  dekodiert der Helfer lokal mit FFmpeg – wenn möglich mit Hardware-Beschleunigung (VAAPI, CUDA, D3D11VA,
-  VideoToolbox) – und schickt Bilder bzw. PCM.
+  dekodiert der Helfer lokal mit FFmpeg – wenn möglich mit Hardware-Beschleunigung (VAAPI, CUDA) – und schickt Bilder bzw. PCM.
 
 Ohne Controller lässt sich der Helfer auch allein nutzen: `stream-analyzer helper --open`.
 
@@ -108,25 +107,21 @@ Unter **Quellen** (Admins) die Adressen anlegen.
 > Wie bei AV Pilot gilt: Auf dem NETGEAR Align Controller lassen sich Apps nur über den **NETGEAR Align AppHub**
 > installieren. Das Image hier ist für Docker-Hosts; für den Align Controller wird ein AppHub-Paket benötigt.
 
-### Helfer (PC des Nutzers)
+### Wiedergabe auf dem PC des Nutzers
 
-Beim ersten Öffnen zeigt die Oberfläche an, dass der Helfer fehlt, und bietet ihn zum Download an.
+| System | Wiedergabe |
+|---|---|
+| Debian 13, Ubuntu 24.04 (amd64) | Helfer: `sudo apt install ./stream-analyzer_<version>+deb13_amd64.deb` bzw. `+ubuntu24.04`; dazu Firefox mit Erweiterung |
+| Windows, macOS, andere Linux-Distributionen | [VLC](https://www.videolan.org/vlc/) installieren; ▶ auf der Controller-Seite öffnet die Quelle in VLC (ohne Analyse und Raster) |
 
-Am einfachsten sind die Installationspakete aus dem Release (richten auch Native Messaging für die
-Browser-Erweiterung ein):
+Die `.deb` gibt es in der Oberfläche des Controllers und im Release. Mit VLC laufen UDP/Multicast, RTP, SRT, HLS und
+RTSP; Einschränkungen stehen in der [Anleitung, Abschnitt 13](docs/ANLEITUNG.md#13-wiedergabe-mit-vlc-windows-macos-andere).
+Der Knopf **VLC** in jedem Fenster ist auch unter Debian und Ubuntu da. Die Mediendaten laufen auch hier nie über den Controller.
 
-| System | Paket | Installation |
-|---|---|---|
-| Debian 13 / Ubuntu 24.04 | `stream-analyzer_<version>+deb13_amd64.deb` bzw. `+ubuntu24.04` | `sudo apt install ./stream-analyzer_*.deb` |
-| Windows 10/11 (x64) | `stream-analyzer-<version>-windows-x64.msi` | Doppelklick (nicht signiert: SmartScreen „Trotzdem ausführen“) |
-| macOS (Apple Silicon) | `stream-analyzer-<version>-macos-arm64.pkg` | Doppelklick (nicht signiert: Rechtsklick → Öffnen) |
-
-Alternativ das Archiv für Linux:
+Helfer ohne Erweiterung starten:
 
 ```bash
-tar xzf stream-analyzer-helper-<version>-linux-x86_64.tar.gz
-cd stream-analyzer-helper-<version>-linux-x86_64
-./start-helper.sh --allow-origin https://<controller>:8443
+stream-analyzer helper --allow-origin https://<controller>:8443
 ```
 
 Ohne `--allow-origin` zeigt die Oberfläche **„Controller im Helfer zulassen“**: ein Klick öffnet eine
@@ -135,31 +130,24 @@ Bestätigungsseite des Helfers, nach dem Zulassen ist der Controller dauerhaft e
 
 Optional **TSDuck** installieren (https://tsduck.io) für die zusätzliche MPEG-TS-Prüfung.
 
-### Browser-Erweiterung (Chrome, Edge, Firefox)
+### Firefox-Erweiterung
 
 Die Erweiterung ist die bequeme Bedienung für den Helfer: Sie startet und beendet ihn über **Native Messaging**
 und lässt Controller zu. Die Controller-Seite startet den Helfer dann selbst, sobald er gebraucht wird.
 Die Erweiterung empfängt keine Ströme – das macht weiterhin der Helfer, direkt von der Quelle. Browser dürfen
 Erweiterungen weder UDP/SRT/RTSP empfangen noch FFmpeg ausführen lassen; deshalb bleibt der Helfer nötig.
 
-1. Helfer-Paket entpacken und einmal `./install-browser.sh` ausführen (`stream-analyzer native-install`).
-   Das richtet den Host `de.traxpoint.streamanalyzer` für Chrome, Edge, Chromium, Brave, Vivaldi und Firefox ein.
-2. Erweiterung installieren (Download auf dem Controller):
-   * **Chrome/Edge:** `stream-analyzer-extension-<version>-chromium.zip` entpacken, `chrome://extensions`
-     (bzw. `edge://extensions`) → Entwicklermodus → „Entpackte Erweiterung laden“. Feste ID
-     `ndjmmecabalcinkdkamjpjgdkdmhjmaf`. Für die Verteilung im Unternehmen per Richtlinie
-     (`ExtensionInstallForcelist`) oder über den Chrome Web Store; eine andere ID mit
-     `native-install --chrome-id <id>` zulassen.
-   * **Firefox:** `…-firefox.zip` muss von Mozilla signiert werden (AMO, auch „nicht gelistet“); zum
-     Ausprobieren über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
+1. Helfer-Paket installieren (richtet den Host `de.traxpoint.streamanalyzer` für Firefox ein).
+2. Erweiterung installieren: `…-firefox.zip` muss von Mozilla signiert werden (AMO, auch „nicht gelistet“); zum
+   Ausprobieren über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
 3. Im Symbol der Erweiterung die Adresse des Controllers zulassen und den Zugriff auf die Seite erlauben.
 
 Schutz: Nur zugelassene Controller-Seiten (Origin inkl. Port) erhalten das Brückenskript und dürfen nur
 „Status“ und „Starten“ auslösen; Zulassen, Entfernen und Beenden gehen nur aus dem Popup. Das Beenden des
 Helfers verlangt einen Schlüssel aus `helper.token` (nur für den Benutzer lesbar) und ist aus dem Browser
-heraus gesperrt. Entfernen: `./install-browser.sh --uninstall`.
+heraus gesperrt.
 
-**Browser:** aktueller Chrome, Edge oder Firefox (WebCodecs). Chrome fragt ggf. einmal nach der Erlaubnis
+**Browser:** aktueller Firefox (WebCodecs). Chrome und Edge gehen ohne Erweiterung, wenn der Helfer schon läuft; Chrome fragt ggf. einmal nach der Erlaubnis
 für den „Zugriff auf lokale Netzwerkgeräte“ – das ist die Verbindung zum Helfer auf `127.0.0.1`.
 
 ## Einstellungen

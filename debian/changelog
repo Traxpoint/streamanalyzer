@@ -1,3 +1,13 @@
+stream-analyzer (0.3.0) unstable; urgency=medium
+
+  * Browser extension for Firefox only; the native messaging host for
+    Chromium is removed.
+  * Installers for Windows and macOS are discontinued, playback on these
+    systems uses VLC.
+  * Web interface: open sources in VLC.
+
+ -- Traxpoint <6563734+Traxpoint@users.noreply.github.com>  Wed, 23 Dec 2026 17:00:00 +0100
+
 stream-analyzer (0.2.3) unstable; urgency=medium
 
   * Debian package following Debian policy: helper, controller, browser

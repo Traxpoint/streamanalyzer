@@ -317,7 +317,7 @@ fn valid_file_name(n: &str) -> bool {
         && n.len() <= 128
         && !n.starts_with('.')
         && n.chars()
-            .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+            .all(|c| c.is_ascii_alphanumeric() || "._-+".contains(c))
 }
 
 async fn list_downloads(State(st): State<Arc<Ctrl>>) -> Json<Vec<serde_json::Value>> {
@@ -532,7 +532,7 @@ mod tests {
 
     #[test]
     fn file_names() {
-        assert!(valid_file_name("stream-analyzer-0.1.0-linux-x86_64.tar.gz"));
+        assert!(valid_file_name("stream-analyzer_0.3.0+deb13_amd64.deb"));
         assert!(!valid_file_name("../x"));
         assert!(!valid_file_name(".hidden"));
     }

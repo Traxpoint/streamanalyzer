@@ -1,0 +1,59 @@
+name: VLC
+
+# Systeme ohne Helfer-Paket: öffnet ein frisch installiertes VLC die .xspf-Datei der Oberfläche und zeigt es Bilder?
+# (Linux läuft in tests.yml.) Nur bei Änderungen am VLC-Aufruf, damit wenig Rechenzeit anfällt.
+on:
+  pull_request:
+    paths: ["static/vlc.js", "test/e2e-vlc.js", ".github/workflows/vlc.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vlc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vlc:
+    name: VLC unter ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-2022, vlc: 'C:\Program Files\VideoLAN\VLC\vlc.exe' }
+          - { name: macOS, os: macos-latest, vlc: /Applications/VLC.app/Contents/MacOS/VLC }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" fetch origin "$GITHUB_SHA" 2>/dev/null || true
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+      - name: VLC und ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install vlc ffmpeg -y --no-progress
+      - name: VLC und ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg && brew install --cask vlc
+      - name: Adressen
+        run: node --test test/vlc.test.js
+      - name: Echte Ströme
+        run: node test/e2e-vlc.js '${{ matrix.vlc }}'
+      - name: Doppelklick auf die .xspf-Datei startet VLC
+        run: |
+          node -e 'const V=require("./static/vlc.js");require("fs").writeFileSync(V.fileName("probe"),V.xspf("udp://@239.255.77.9:15099","Probe"))'
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -Command "Start-Process .\\vlc-probe.xspf"
+            sleep 10; tasklist | grep -i vlc.exe
+          else
+            open vlc-probe.xspf
+            sleep 10; pgrep -fl /Applications/VLC.app
+          fi
