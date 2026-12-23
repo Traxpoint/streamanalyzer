@@ -119,7 +119,7 @@ Browser-Erweiterung ein):
 |---|---|---|
 | Debian 13 / Ubuntu 24.04 | `stream-analyzer_<version>+deb13_amd64.deb` bzw. `+ubuntu24.04` | `sudo apt install ./stream-analyzer_*.deb` |
 | Windows 10/11 (x64) | `stream-analyzer-<version>-windows-x64.msi` | Doppelklick (nicht signiert: SmartScreen „Trotzdem ausführen“) |
-| macOS (Apple Silicon) | `stream-analyzer-<version>-macos-arm64.pkg` | Doppelklick (nicht signiert: Rechtsklick → Öffnen) |
+| macOS (Apple Silicon) | `stream-analyzer-<version>-macos-arm64.pkg` | Doppelklick (nicht signiert: *Systemeinstellungen → Datenschutz & Sicherheit* → „Dennoch öffnen“) |
 
 Alternativ das Archiv für Linux:
 
@@ -150,8 +150,8 @@ Erweiterungen weder UDP/SRT/RTSP empfangen noch FFmpeg ausführen lassen; deshal
      `ndjmmecabalcinkdkamjpjgdkdmhjmaf`. Für die Verteilung im Unternehmen per Richtlinie
      (`ExtensionInstallForcelist`) oder über den Chrome Web Store; eine andere ID mit
      `native-install --chrome-id <id>` zulassen.
-   * **Firefox:** `…-firefox.zip` muss von Mozilla signiert werden (AMO, auch „nicht gelistet“); zum
-     Ausprobieren über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
+   * **Firefox:** signierte `…-firefox.xpi` aus dem GitHub-Release in Firefox ziehen (Signierung: Anleitung 4.3);
+     zum Ausprobieren die `…-firefox.zip` über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
 3. Im Symbol der Erweiterung die Adresse des Controllers zulassen und den Zugriff auf die Seite erlauben.
 
 Schutz: Nur zugelassene Controller-Seiten (Origin inkl. Port) erhalten das Brückenskript und dürfen nur

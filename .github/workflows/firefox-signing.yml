@@ -1,0 +1,64 @@
+name: Firefox-Erweiterung signieren
+
+# Lässt die Erweiterung von Mozilla signieren (addons.mozilla.org, „nicht gelistet“) und hängt die .xpi an das
+# Release. Braucht die Secrets AMO_API_KEY und AMO_API_SECRET, siehe docs/ANLEITUNG.md 4.3.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Vorhandenes Release, z. B. v0.2.3"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firefox-signing
+
+jobs:
+  sign:
+    name: Von Mozilla signieren
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY" .
+          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+          # Erweiterung genau aus dem Release, Skripte aus dem aktuellen Stand
+          git -c http.extraheader="$auth" checkout "refs/tags/$TAG" -- extension
+          v="$(jq -r .version extension/manifest.json)"
+          [ "v$v" = "$TAG" ] || { echo "::error::Release $TAG, aber Erweiterung $v"; exit 1; }
+      - name: Signieren
+        id: sign
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            if [ "$GITHUB_EVENT_NAME" = release ]; then
+              echo "::warning::AMO_API_KEY/AMO_API_SECRET fehlen – Release ohne signierte Firefox-Erweiterung"
+              exit 0
+            fi
+            echo "::error::Secrets AMO_API_KEY und AMO_API_SECRET fehlen"; exit 1
+          fi
+          packaging/extension/sign-firefox.sh signed
+          echo "done=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.done
+        with:
+          name: firefox-xpi
+          path: signed/*
+      - name: An das Release hängen
+        if: steps.sign.outputs.done
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" signed/* --repo "$GITHUB_REPOSITORY" --clobber

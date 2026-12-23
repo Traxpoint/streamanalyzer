@@ -63,6 +63,9 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   (dynamisch registriert, Host-Muster ohne Port, Origin wird je Nachricht geprüft), Seiten nur `status`/`start`.
 - `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst.
 - Pakete: `packaging/extension/build.sh` (chromium.zip mit `key`, firefox.zip ohne).
+- Firefox-Signatur: `packaging/extension/sign-firefox.sh` (web-ext, AMO „unlisted“) über
+  `.github/workflows/firefox-signing.yml`; Secrets `AMO_API_KEY`, `AMO_API_SECRET`. AMO nimmt jede Version nur
+  einmal an: Änderungen an `extension/` brauchen eine neue Version.
 
 ## Installationspakete
 - `debian/`: Quellpaket `stream-analyzer` (3.0 native, debhelper 13, DEP-5). `debian/rules` baut mit

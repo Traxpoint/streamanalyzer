@@ -38,7 +38,7 @@ Die ZIP-Dateien gibt es in den **Downloads** der Oberfläche.
 |---|---|
 | **Chrome** | `…-chromium.zip` in einen festen Ordner entpacken (oder den Ordner `extension` aus der Installation nehmen) → `chrome://extensions` → **Entwicklermodus** an → **Entpackte Erweiterung laden** → Ordner wählen |
 | **Edge** | wie Chrome, Adresse `edge://extensions`, Schalter **Entwicklermodus** links unten |
-| **Firefox** | dauerhaft nur als von Mozilla **signierte** Fassung. Zum Testen: `about:debugging#/runtime/this-firefox` → **Temporäres Add-on laden** → `…-firefox.zip` |
+| **Firefox** | signierte `…-firefox.xpi` aus dem GitHub-Release in Firefox ziehen. Zum Testen: `about:debugging#/runtime/this-firefox` → **Temporäres Add-on laden** → `…-firefox.zip` |
 
 ## 4. Controller in der Erweiterung zulassen
 

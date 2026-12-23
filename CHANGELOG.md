@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Firefox-Erweiterung: Workflow und Skript lassen sie von Mozilla signieren („nicht gelistet“) und hängen die
+  installierbare `.xpi` an das Release.
+
 ## 0.2.3 – 2026-12-21
 
 - Installationspakete für den Helfer:

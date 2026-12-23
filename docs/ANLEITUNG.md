@@ -129,6 +129,8 @@ oder als Snap nehmen.
 
 1. `stream-analyzer-0.2.3-windows-x64.msi` doppelklicken. Weil das Paket (noch) nicht signiert ist, zeigt
    SmartScreen „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
+   Ist unter Windows 11 die *intelligente App-Steuerung* (Smart App Control) aktiv, kann sie unsignierte Programme
+   ganz blockieren; eine Ausnahme für einzelne Programme gibt es nicht.
 2. Installiert wird nach `C:\Program Files\StreamAnalyzer` (Programm, FFmpeg, Erweiterung, Anleitungen). Native
    Messaging wird systemweit für **Chrome, Edge und Firefox** eingetragen – kein weiterer Schritt nötig.
 3. Startmenü → *StreamAnalyzer*: **Helfer** (startet den Helfer von Hand), **Anleitung**,
@@ -212,7 +214,8 @@ neu bauen.
 Die ZIP-Dateien stehen in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
 
 * `stream-analyzer-extension-0.2.3-chromium.zip` – Chrome und Edge (feste ID `ndjmmecabalcinkdkamjpjgdkdmhjmaf`)
-* `stream-analyzer-extension-0.2.3-firefox.zip` – Firefox (ID `streamanalyzer@traxpoint.de`)
+* `stream-analyzer-extension-0.2.3-firefox.zip` – Firefox, unsigniert (ID `streamanalyzer@traxpoint.de`)
+* `stream-analyzer-extension-<version>-firefox.xpi` – Firefox, von Mozilla signiert (nur im GitHub-Release)
 
 ### 4.1 Chrome (alle Systeme)
 
@@ -232,13 +235,26 @@ Unter Windows weist Edge beim Start gelegentlich auf Erweiterungen im Entwickler
 
 Firefox installiert dauerhaft nur Erweiterungen, die **von Mozilla signiert** sind.
 
-* **Dauerhaft:** Die `…-firefox.zip` bei [addons.mozilla.org](https://addons.mozilla.org/developers/) als
-  „nicht gelistet“ (unlisted) einreichen; Mozilla signiert automatisch und liefert eine `.xpi`.
-  Diese per Drag & Drop in Firefox ziehen.
+* **Dauerhaft:** `stream-analyzer-extension-<version>-firefox.xpi` aus dem GitHub-Release laden und per Drag & Drop
+  in Firefox ziehen → **Hinzufügen**. Fehlt die `.xpi` im Release, wurde es noch nicht signiert (siehe unten).
 * **Zum Ausprobieren:** `about:debugging#/runtime/this-firefox` → **Temporäres Add-on laden…** →
   die ZIP wählen. Gilt bis zum Neustart von Firefox.
 * Firefox ESR, Developer Edition und Nightly können unsignierte Erweiterungen laden
   (`about:config` → `xpinstall.signatures.required` = `false`).
+
+**Signieren (für den Herausgeber).** Die Erweiterung wird „nicht gelistet“ eingereicht: Mozilla signiert sie, sie
+erscheint aber nicht im Add-on-Verzeichnis.
+
+1. Einmalig: bei [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/) anmelden und
+   API-Zugangsdaten erzeugen. Im GitHub-Repository unter *Settings → Secrets and variables → Actions* als
+   `AMO_API_KEY` (JWT-Aussteller) und `AMO_API_SECRET` (JWT-Geheimnis) speichern.
+2. Danach signiert der Workflow *Firefox-Erweiterung signieren* jedes neue Release und hängt die `.xpi` an. Für ein
+   vorhandenes Release: *Actions → Firefox-Erweiterung signieren → Run workflow* und das Tag angeben.
+3. Prüft Mozilla die Version von Hand, endet der Lauf mit einem Hinweis. Später erneut starten; die Version wird
+   dann nicht noch einmal eingereicht, sondern nur abgeholt.
+
+Ohne GitHub: `WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… packaging/extension/sign-firefox.sh dist`, oder die
+`…-firefox.zip` im [Entwicklerbereich](https://addons.mozilla.org/developers/) von Hand als „nicht gelistet“ hochladen.
 
 ### 4.4 Verteilung im Unternehmen
 
