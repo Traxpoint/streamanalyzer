@@ -41,6 +41,10 @@ jobs:
           docker rm "$id"
           if [ "${{ github.event_name }}" = "release" ]; then
             gh release upload "$GITHUB_REF_NAME" downloads/*-firefox.zip* --clobber
+            # .app für Docker-Hosts ohne Registry (nutzt den Build-Cache von oben) und Anleitungen
+            ./build-app.sh
+            gh release upload "$GITHUB_REF_NAME" dist/*-app.zip dist/HINWEIS-ALIGN-CONTROLLER.txt dist/SHA256SUMS \
+              docs/ANLEITUNG.md docs/SCHNELLANLEITUNG.md --clobber
           fi
         env:
           GH_TOKEN: ${{ github.token }}
