@@ -138,8 +138,8 @@ Die Erweiterung empfängt keine Ströme – das macht weiterhin der Helfer, dire
 Erweiterungen weder UDP/SRT/RTSP empfangen noch FFmpeg ausführen lassen; deshalb bleibt der Helfer nötig.
 
 1. Helfer-Paket installieren (richtet den Host `de.traxpoint.streamanalyzer` für Firefox ein).
-2. Erweiterung installieren: `…-firefox.zip` muss von Mozilla signiert werden (AMO, auch „nicht gelistet“); zum
-   Ausprobieren über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
+2. Erweiterung installieren: signierte `…-firefox.xpi` aus dem GitHub-Release in Firefox ziehen (Signierung:
+   Anleitung 4.1); zum Ausprobieren die `…-firefox.zip` über `about:debugging` → „Temporäres Add-on laden“. ID `streamanalyzer@traxpoint.de`.
 3. Im Symbol der Erweiterung die Adresse des Controllers zulassen und den Zugriff auf die Seite erlauben.
 
 Schutz: Nur zugelassene Controller-Seiten (Origin inkl. Port) erhalten das Brückenskript und dürfen nur

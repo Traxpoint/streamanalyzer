@@ -69,6 +69,9 @@ jobs:
         run: |
           for f in extension/*.js static/*.js; do node --check "$f"; done
           packaging/extension/build.sh /tmp/ext
+          # dieselbe Prüfung wie bei Mozilla vor dem Signieren
+          mkdir /tmp/fx && unzip -q /tmp/ext/*-firefox.zip -d /tmp/fx
+          npx --yes web-ext@10.10.0 lint --source-dir /tmp/fx
 
   container:
     name: Container-Image bauen

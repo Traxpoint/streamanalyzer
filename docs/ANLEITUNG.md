@@ -122,19 +122,33 @@ Firefox für den aktuellen Benutzer ein).
 ## 4. Firefox-Erweiterung
 
 Die ZIP-Datei steht in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
-`stream-analyzer-extension-0.3.0-firefox.zip` (ID `streamanalyzer@traxpoint.de`).
+`stream-analyzer-extension-0.3.0-firefox.zip` (unsigniert, ID `streamanalyzer@traxpoint.de`). Die von Mozilla
+signierte `stream-analyzer-extension-0.3.0-firefox.xpi` gibt es nur im GitHub-Release.
 
 ### 4.1 Installieren
 
 Firefox installiert dauerhaft nur Erweiterungen, die **von Mozilla signiert** sind.
 
-* **Dauerhaft:** Die `…-firefox.zip` bei [addons.mozilla.org](https://addons.mozilla.org/developers/) als
-  „nicht gelistet“ (unlisted) einreichen; Mozilla signiert automatisch und liefert eine `.xpi`.
-  Diese per Drag & Drop in Firefox ziehen.
+* **Dauerhaft:** `stream-analyzer-extension-<version>-firefox.xpi` aus dem GitHub-Release laden und per Drag & Drop
+  in Firefox ziehen → **Hinzufügen**. Fehlt die `.xpi` im Release, wurde es noch nicht signiert (siehe unten).
 * **Zum Ausprobieren:** `about:debugging#/runtime/this-firefox` → **Temporäres Add-on laden…** →
   die ZIP wählen. Gilt bis zum Neustart von Firefox.
 * Firefox ESR, Developer Edition und Nightly können unsignierte Erweiterungen laden
   (`about:config` → `xpinstall.signatures.required` = `false`).
+
+**Signieren (für den Herausgeber).** Die Erweiterung wird „nicht gelistet“ eingereicht: Mozilla signiert sie, sie
+erscheint aber nicht im Add-on-Verzeichnis.
+
+1. Einmalig: bei [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/) anmelden und
+   API-Zugangsdaten erzeugen. Im GitHub-Repository unter *Settings → Secrets and variables → Actions* als
+   `AMO_API_KEY` (JWT-Aussteller) und `AMO_API_SECRET` (JWT-Geheimnis) speichern.
+2. Danach signiert der Workflow *Firefox-Erweiterung signieren* jedes neue Release und hängt die `.xpi` an. Für ein
+   vorhandenes Release: *Actions → Firefox-Erweiterung signieren → Run workflow* und das Tag angeben.
+3. Prüft Mozilla die Version von Hand, endet der Lauf mit einem Hinweis. Später erneut starten; die Version wird
+   dann nicht noch einmal eingereicht, sondern nur abgeholt.
+
+Ohne GitHub: `WEB_EXT_API_KEY=… WEB_EXT_API_SECRET=… packaging/extension/sign-firefox.sh dist`, oder die
+`…-firefox.zip` im [Entwicklerbereich](https://addons.mozilla.org/developers/) von Hand als „nicht gelistet“ hochladen.
 
 ### 4.2 Verteilung im Unternehmen
 

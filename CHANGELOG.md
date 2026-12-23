@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 – unveröffentlicht
+## 0.3.0 – 2026-12-23
 
 - Pakete nur noch für Debian 13 und Ubuntu 24.04, Erweiterung nur noch für Firefox. Entfallen: MSI (Windows),
   `.pkg` (macOS), Linux-Archiv, Chrome/Edge-Erweiterung. Alte Chromium-Einträge räumen `.deb` und `native-install` auf.
@@ -10,6 +10,8 @@
 - Tests öffnen echte UDP-, RTP-, SRT-, RTSP- und HLS-Ströme in VLC (Linux, Windows, macOS).
 - Anmeldung: Das neue Passwort muss beim Ändern wiederholt werden; ein Augensymbol in jedem Passwortfeld zeigt
   die Eingabe im Klartext.
+- Firefox-Erweiterung: Workflow und Skript lassen sie von Mozilla signieren („nicht gelistet“) und hängen die
+  installierbare `.xpi` an das Release.
 
 ## 0.2.3 – 2026-12-21
 

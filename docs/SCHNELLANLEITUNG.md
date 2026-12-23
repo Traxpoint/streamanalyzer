@@ -33,7 +33,7 @@ Danach Firefox **neu starten**.
 
 ## 3. Firefox-Erweiterung installieren
 
-Dauerhaft nur als von Mozilla **signierte** Fassung. Zum Testen: `about:debugging#/runtime/this-firefox` →
+Signierte `…-firefox.xpi` aus dem GitHub-Release in Firefox ziehen. Zum Testen: `about:debugging#/runtime/this-firefox` →
 **Temporäres Add-on laden** → `…-firefox.zip` aus den **Downloads**.
 
 ## 4. Controller in der Erweiterung zulassen
