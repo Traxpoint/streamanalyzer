@@ -29,15 +29,10 @@ endif
 
 override_dh_auto_install:
 	install -D -m 0755 $(BIN) $(PKG)/usr/bin/stream-analyzer
-	# Native Messaging systemweit: Chromium (Debian) und Firefox; das Programm erkennt den Aufruf selbst
-	install -d $(PKG)/etc/chromium/native-messaging-hosts $(PKG)/usr/lib/mozilla/native-messaging-hosts
-	$(BIN) native-manifest --path /usr/bin/stream-analyzer > $(PKG)/etc/chromium/native-messaging-hosts/$(NMH)
-	$(BIN) native-manifest --path /usr/bin/stream-analyzer --firefox > $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
-	chmod 0644 $(PKG)/etc/chromium/native-messaging-hosts/$(NMH) $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
-	# Browser-Erweiterung zum Laden als „entpackte Erweiterung“ (Chrome/Chromium/Edge)
-	install -d $(PKG)/usr/share/stream-analyzer
-	cp -r extension $(PKG)/usr/share/stream-analyzer/extension
-	find $(PKG)/usr/share/stream-analyzer -type f -exec chmod 0644 {} +
+	# Native Messaging systemweit für Firefox; das Programm erkennt den Aufruf selbst
+	install -d $(PKG)/usr/lib/mozilla/native-messaging-hosts
+	$(BIN) native-manifest --path /usr/bin/stream-analyzer > $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
+	chmod 0644 $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
 
 override_dh_auto_clean:
 	rm -rf target debian/cargo-home

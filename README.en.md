@@ -24,7 +24,7 @@ in the browser on the **GPU** (WebCodecs) where available.
 * **Helper** (`stream-analyzer helper`) on the user's PC: listens on `127.0.0.1` only, receives the source
   directly with FFmpeg and passes the **compressed** packets to the browser, which decodes them with WebCodecs
   (hardware preferred). For codecs the browser cannot decode (MPEG-2, MP2, AC-3, …) the helper decodes
-  locally with FFmpeg – with VAAPI/CUDA/D3D11VA/VideoToolbox where possible – and sends pictures or PCM.
+  locally with FFmpeg – with VAAPI/CUDA where possible – and sends pictures or PCM.
 
 | | Browser GPU (WebCodecs) | Helper (FFmpeg) |
 |---|---|---|
@@ -48,21 +48,27 @@ In the UI: **Log** → filter, load saved, export CSV.
 # Controller
 docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data \
   ghcr.io/traxpoint/stream-analyzer:latest
-# Helper on the user's PC (download offered by the controller UI)
-./start-helper.sh --allow-origin https://<controller>:8443
+# Helper on the user's PC (Debian 13 / Ubuntu 24.04, download offered by the controller UI)
+sudo apt install ./stream-analyzer_*_amd64.deb
+stream-analyzer helper --allow-origin https://<controller>:8443
 ```
 
 Sign in with `admin` / `password` and set your own password. Without `--allow-origin` the UI offers
 **“Allow this controller in the helper”**. Settings and security details: see the German [README](README.md).
 
-### Browser extension (Chrome, Edge, Firefox)
+### Other systems: VLC
+
+Helper packages exist for Debian 13 and Ubuntu 24.04 only. On Windows, macOS and other Linux distributions install
+[VLC](https://www.videolan.org/vlc/): ▶ on the controller page downloads a small `.xspf` file that opens the source
+directly in VLC (UDP/multicast, RTP, SRT, RTSP, HLS). Analysis, log and the multiview grid need the helper. The VLC from
+the Debian/Ubuntu repositories has no RTSP support; SRT with `mode=listener` needs VLC 3.0.24.
+
+### Firefox extension
 
 The extension starts and stops the helper via **native messaging** and manages allowed controllers; the
 controller page then starts the helper by itself. It does not receive streams (browsers do not let extensions
-open UDP/SRT/RTSP or run FFmpeg), so the helper is still needed. Run `./install-browser.sh` once from the
-helper package, load `stream-analyzer-extension-<version>-chromium.zip` unpacked in Chrome/Edge (fixed ID
-`ndjmmecabalcinkdkamjpjgdkdmhjmaf`) or the signed Firefox build (`streamanalyzer@traxpoint.de`), then allow
-the controller address in the extension popup.
+open UDP/SRT/RTSP or run FFmpeg), so the helper is still needed. The Debian/Ubuntu package sets up native messaging;
+install the signed extension (`streamanalyzer@traxpoint.de`) and allow the controller address in its popup.
 
 ## License
 

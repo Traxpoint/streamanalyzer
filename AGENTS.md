@@ -8,8 +8,9 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - **Mediendaten laufen nie über den Controller** (Align Controller). Quelle → PC des Nutzers direkt.
   Der Controller hat keinen Endpunkt, der eine Quelle öffnet, abruft oder weiterleitet – so bleibt es.
 - **Dekodierung beim Nutzer**, GPU bevorzugt: Browser per WebCodecs (`prefer-hardware`, sonst `no-preference`);
-  Ersatzweg im Helfer mit FFmpeg + Hardware (attach_hw: cuda, vaapi, d3d11va, dxva2, videotoolbox).
+  Ersatzweg im Helfer mit FFmpeg + Hardware (attach_hw: cuda, vaapi, …).
 - Gestartet wird vom **Align Controller** aus (`serve`); der **Helfer** (`helper`) läuft auf dem Client.
+- Pakete nur für **Debian und Ubuntu**, Erweiterung nur für **Firefox**; alle anderen Systeme nutzen **VLC** (2026-12-23).
 - Jedes Fenster hat eigene Bedienelemente und eigene Lautstärke.
 - Streams werden mit FFmpeg (und optional TSDuck) analysiert, Auffälligkeiten werden protokolliert.
 
@@ -17,8 +18,7 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `main.rs` CLI: `helper`, `serve`, `healthcheck` (Docker-HEALTHCHECK, `health.rs`, nie per Shell), `native-host`, `native-install`, `probe`, `analyze`, `ts-check`.
 - `native.rs` Native Messaging für die Browser-Erweiterung (stdout nur Protokoll!): `status`, `start` (Helfer
   losgelöst starten), `stop` (`/api/shutdown` + `helper.token`), `allow`/`remove`/`origins` (`helper.json`).
-  `native-install` schreibt Startskript + Host-Manifeste (Linux/macOS Ordner, Windows Registry HKCU).
-  `CHROME_ID` muss zum `key` in `extension/manifest.json` passen (Test).
+  `native-install` schreibt Startskript + Host-Manifest für Firefox und entfernt alte Chrome/Edge-Manifeste (≤ 0.2.3).
 - `helper.rs` Helfer-Webserver (axum): nur 127.0.0.1, Host-Prüfung (DNS-Rebinding), Origin-Liste
   (`--allow-origin`, `SA_ALLOW_ORIGINS`, `helper.json` über `/pair`), `/ws` je Fenster (MAX_SESSIONS 6),
   `/api/hello` (für fremde Origins nur `allowed:false`), `/api/log*`. CORS + `Access-Control-Allow-Private-Network`.
@@ -54,34 +54,40 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `app.js` Raster 1/2/4/6, Anmeldung, Helfer-Prüfung + Banner (Download, Zulassen), Quellen-Dialog, Protokoll
   (Filter, gespeichertes laden, CSV mit Formel-Schutz), Ereignisse an den Controller (alle 2 s, max. 200).
 - `help.js` Hilfe (F1/?-Knopf) mit festen Texten de/en und Info-Abschnitt; Bedienänderungen dort nachziehen,
-  ebenso `docs/ANLEITUNG.md` und `docs/SCHNELLANLEITUNG.md` (auch im Helfer-Paket).
+  ebenso `docs/ANLEITUNG.md` und `docs/SCHNELLANLEITUNG.md` (auch im .deb).
+- `vlc.js` Wiedergabe mit VLC: übersetzt FFmpeg-Adressen nach VLC 3 (`convert`), erzeugt die `.xspf`. Auf Systemen ohne
+  Helfer-Paket (`App.vlcMode`) öffnet ▶ VLC, und die Seite spricht den Helfer nicht an. Neue Adressformen brauchen einen
+  Fall in `test/vlc.test.js` und, wenn möglich, einen echten Strom in `test/e2e-vlc.js`.
 - `i18n.js` Deutsch + Englisch – neue Texte immer in beiden Sprachen. Symbole als eigene SVG (keine Emojis).
 
-## Browser-Erweiterung (extension/)
-- MV3 für Chrome/Edge (Service Worker) und Firefox ≥ 128 (`background.scripts`), Texte in `_locales/de|en`.
+## Firefox-Erweiterung (extension/)
+- MV3 für Firefox ≥ 128 (`background.scripts`), Texte in `_locales/de|en`.
 - `background.js` Native Messaging + Controller-Liste; Brückenskript `content.js` nur für zugelassene Origins
   (dynamisch registriert, Host-Muster ohne Port, Origin wird je Nachricht geprüft), Seiten nur `status`/`start`.
 - `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst.
-- Pakete: `packaging/extension/build.sh` (chromium.zip mit `key`, firefox.zip ohne).
+- Pakete: `packaging/extension/build.sh` (firefox.zip).
+- Firefox-Signatur: `packaging/extension/sign-firefox.sh` (web-ext, AMO „unlisted“) über
+  `.github/workflows/firefox-signing.yml`; Secrets `AMO_API_KEY`, `AMO_API_SECRET`. AMO nimmt jede Version nur
+  einmal an: Änderungen an `extension/` brauchen eine neue Version.
 
 ## Installationspakete
 - `debian/`: Quellpaket `stream-analyzer` (3.0 native, debhelper 13, DEP-5). `debian/rules` baut mit
-  `cargo --locked`, legt Manifeste per `stream-analyzer native-manifest` nach `/etc/chromium/…` und
-  `/usr/lib/mozilla/…`, Erweiterung nach `/usr/share/stream-analyzer/extension`. Version in `debian/changelog`
-  mit Cargo.toml gleich halten. Gebaut für Debian 13 und Ubuntu 24.04 (eigene FFmpeg-Versionen, daher je ein Paket).
-- `packaging/windows/`: WiX 5 (`stream-analyzer.wxs`, `build.ps1`), FFmpeg-Shared-Build von BtbN (per API gesucht),
-  Manifeste in HKLM für Chrome, Edge, Firefox. UpgradeCode nie ändern.
-- `packaging/macos/`: `build-pkg.sh` (dylibbundler, ad-hoc-Signatur, pkgbuild/productbuild), `uninstall.sh`.
-- `.github/workflows/packages.yml` baut und prüft alle Pakete (Installation, Native-Host-Aufruf) und hängt sie
-  an das Release. Pakete sind nicht signiert (SmartScreen/Gatekeeper-Hinweis).
+  `cargo --locked`, legt das Manifest per `stream-analyzer native-manifest` nach
+  `/usr/lib/mozilla/…`. Version in `debian/changelog`
+  mit Cargo.toml gleich halten. Gebaut für Debian 13 und Ubuntu 24.04 (eigene FFmpeg-Versionen, daher je ein Paket,
+  `packaging/debian/build.sh`; auch das Dockerfile baut damit beide für die Downloads).
+- `.github/workflows/packages.yml` baut und prüft beide Pakete (Installation, Native-Host-Aufruf) und hängt sie
+  an das Release.
 
 ## Tests
 - `cargo test` (Unit-Tests inkl. TS-Testströme, Analyzer, Auth, Origins, URL-Prüfung).
 - `test/e2e-analyze.sh <binary>`: echte Datei mit CC-Fehlern durch `ts-check` und `analyze`.
+- `test/e2e-vlc.js [vlc]`: echte Ströme (UDP, RTP, SRT, RTSP, HLS) über die `.xspf` in VLC, zählt dekodierte Bilder. Linux in
+  `tests.yml`, Windows und macOS in `vlc.yml`.
 - Browser-Ende-zu-Ende lokal mit Puppeteer + Chrome (UDP-Multicast per ffmpeg, Controller + Helfer).
 - CI: `.github/workflows/tests.yml` (fmt, clippy fest 1.97.0, Tests, E2E, Container-Probestart).
 
 ## Offene Punkte
-- Code-Signatur (Windows Authenticode, Apple Developer ID + Notarisierung), macOS Intel, .rpm, Autostart/Tray.
+- Autostart/Tray.
 - AppHub-Paket für den Align Controller.
 - Weitere Prüfungen: EBU-R128-Lautheit, SRT-Statistiken (Verlust, RTT), TR 101 290 P2/P3 vollständig.

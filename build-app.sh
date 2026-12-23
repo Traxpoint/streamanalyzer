@@ -34,7 +34,10 @@ if [ "${1:-}" = "--prebuilt" ]; then
       *) cp -L "$lib" "$root/opt/stream-analyzer/lib/" ;;
     esac
   done
-  packaging/helper/make-tarball.sh "$bin" "$root/opt/stream-analyzer/downloads" >/dev/null
+  # Helfer-Pakete aus dist/deb/ (packaging/debian/build.sh dist/deb bzw. vom GitHub-Release)
+  if ! cp dist/deb/*.deb "$root/opt/stream-analyzer/downloads/" 2>/dev/null; then
+    echo "WARNUNG: keine .deb in dist/deb/ – das Image bietet keinen Helfer zum Download an" >&2
+  fi
   packaging/extension/build.sh "$root/opt/stream-analyzer/downloads" >/dev/null
   echo "==> Baue Docker-Image ${IMAGE}:${VERSION} (vorgebaut) ..."
   docker build --platform linux/amd64 -f packaging/docker/Dockerfile.prebuilt \
@@ -57,7 +60,7 @@ DE: Der Align Controller installiert Apps nur über den NETGEAR Align AppHub. Di
       docker load -i stream-analyzer-<version>.app
       docker run -d --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:<version>
     Anmeldung: admin / password (Wechsel wird erzwungen). Mediendaten laufen nie über den Controller:
-    die Wiedergabe übernimmt der Helfer auf dem PC des Nutzers (Download in der Oberfläche).
+    die Wiedergabe übernimmt auf dem PC des Nutzers der Helfer (Debian/Ubuntu, Download in der Oberfläche) oder VLC.
 
 EN: The Align Controller installs apps only through the NETGEAR Align AppHub. This .app is a
     Docker image (docker save, gzip) for Docker hosts: docker load -i stream-analyzer-<version>.app

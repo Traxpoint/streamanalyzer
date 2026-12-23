@@ -430,10 +430,6 @@ pub fn config_dir() -> PathBuf {
     if let Ok(d) = std::env::var("SA_CONFIG_DIR") {
         return PathBuf::from(d);
     }
-    #[cfg(windows)]
-    if let Ok(d) = std::env::var("APPDATA") {
-        return PathBuf::from(d).join("stream-analyzer");
-    }
     if let Ok(d) = std::env::var("XDG_CONFIG_HOME") {
         return PathBuf::from(d).join("stream-analyzer");
     }
@@ -513,14 +509,7 @@ pub async fn run(
 }
 
 fn open_url(url: &str) {
-    #[cfg(target_os = "linux")]
     let r = std::process::Command::new("xdg-open").arg(url).spawn();
-    #[cfg(target_os = "macos")]
-    let r = std::process::Command::new("open").arg(url).spawn();
-    #[cfg(windows)]
-    let r = std::process::Command::new("explorer").arg(url).spawn();
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-    let r: std::io::Result<()> = Ok(());
     if let Err(e) = r {
         tracing::warn!("Browser konnte nicht geöffnet werden: {e}");
     }

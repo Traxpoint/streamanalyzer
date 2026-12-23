@@ -48,7 +48,7 @@
   "message": "Current tab"
  },
  "installHint": {
-  "message": "The helper is not set up for the browser on this PC yet. Download the helper package from the controller, unpack it and run once:"
+  "message": "The helper is not installed on this PC yet. Download the package for Debian or Ubuntu from the controller, install it and restart Firefox:"
  },
  "badOrigin": {
   "message": "Invalid address. Expected e.g. https://align:8443"

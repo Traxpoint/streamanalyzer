@@ -21,8 +21,8 @@ Vcs-Git: https://github.com/Traxpoint/streamanalyzer.git
 Package: stream-analyzer
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends},
-Recommends: chromium | firefox-esr | firefox,
-Suggests: tsduck,
+Recommends: firefox-esr | firefox,
+Suggests: tsduck, vlc,
 Description: multiview player and stream analyser for AV-over-IP
  StreamAnalyzer shows up to six live video streams (SRT, RTP, UDP multicast,
  RTSP, HLS) side by side in the web browser and checks them continuously for
@@ -36,5 +36,5 @@ Description: multiview player and stream analyser for AV-over-IP
  WebCodecs. The same program also provides the controller web interface
  ("stream-analyzer serve").
  .
- The browser extension for Chromium and Firefox is included; the native
- messaging host is registered system-wide for Chromium and Firefox.
+ The native messaging host for the Firefox extension, which starts the helper
+ on demand, is registered system-wide.

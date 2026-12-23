@@ -31,7 +31,7 @@ code { background: #0f172a; padding: 2px 6px; border-radius: 4px; }
 .badge { background: var(--bad); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; }
 
 .banner { padding: 10px 14px; background: #1e293b; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.banner .dl a { color: var(--accent); margin-right: 8px; }
+.banner a { color: var(--accent); margin-right: 8px; }
 
 .grid { flex: 1; display: grid; gap: 4px; padding: 4px; min-height: 0; }
 .grid.c1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
@@ -63,9 +63,15 @@ code { background: #0f172a; padding: 2px 6px; border-radius: 4px; }
 .ctl { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 5px; display: inline-flex; color: var(--text); }
 .ctl:hover { border-color: var(--line); background: #0f172a; }
 .ctl.play { color: var(--ok); }
+.ctl.vlc { color: #fb923c; font-size: 12px; font-weight: 700; padding: 4px 6px; }
 .ctl.mute.on { color: var(--accent); }
 .vol { width: 90px; padding: 0; accent-color: var(--accent); }
 @media (max-width: 1100px) { .grid.c6 .vol { width: 56px; } }
+
+/* Wiedergabe mit VLC (Systeme ohne Helfer-Paket): nur Bedienelemente zeigen, die dort etwas tun */
+.vlcmode .ctl.stop, .vlcmode .ctl.mute, .vlcmode .ctl.inf, .vlcmode .ctl.fs, .vlcmode .vol, .vlcmode .meters { display: none; }
+.placeholder.vlc { flex-direction: column; gap: 8px; pointer-events: auto; color: var(--text); }
+.placeholder.vlc code { user-select: all; overflow-wrap: anywhere; }
 
 #logpanel { position: fixed; top: 44px; right: 0; bottom: 0; width: min(720px, 100%); background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; z-index: 20; box-shadow: -8px 0 24px rgba(0,0,0,.4); }
 .log-head { display: flex; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }

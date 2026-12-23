@@ -13,7 +13,8 @@ const HELP = {
 <li>Die <b>Ströme</b> empfängt der <b>Helfer</b> auf diesem PC direkt von der Quelle. Der Controller ist nie im Datenweg.</li>
 <li>Der <b>Browser</b> dekodiert auf der Grafikkarte (WebCodecs). Formate, die der Browser nicht kann, dekodiert der Helfer mit FFmpeg – wenn möglich ebenfalls auf der GPU.</li>
 <li>Der <b>Controller</b> liefert Anmeldung, Quellenliste, gespeicherte Ansichten und das zentrale Protokoll.</li>
-<li>Die <b>Browser-Erweiterung</b> startet den Helfer bei Bedarf von selbst.</li>
+<li>Die <b>Firefox-Erweiterung</b> startet den Helfer bei Bedarf von selbst.</li>
+<li>Den Helfer gibt es für <b>Debian 13</b> und <b>Ubuntu 24.04</b>. Auf allen anderen Systemen läuft die Wiedergabe mit <b>VLC</b>.</li>
 </ul>`],
       ["start", "Erste Schritte", `
 <ol>
@@ -32,6 +33,7 @@ const HELP = {
 <table>
 <tr><td><span class="hk" data-icon="play"></span></td><td><b>Abspielen</b> – startet die eingetragene Quelle (oder Eingabetaste im Adressfeld).</td></tr>
 <tr><td><span class="hk" data-icon="stop"></span></td><td><b>Stoppen</b> – beendet den Empfang dieses Fensters.</td></tr>
+<tr><td>VLC</td><td><b>In VLC öffnen</b> – übergibt die Quelle an VLC (siehe unten) und beendet die Wiedergabe in diesem Fenster.</td></tr>
 <tr><td><span class="hk" data-icon="volume"></span></td><td><b>Ton an/aus</b> – Taste <kbd>M</kbd>, wenn das Fenster ausgewählt ist.</td></tr>
 <tr><td>Regler</td><td><b>Lautstärke</b> dieses Fensters. Jedes Fenster hat seine eigene Lautstärke; die Pegelanzeige rechts läuft auch bei stummem Ton.</td></tr>
 <tr><td><span class="hk" data-icon="info"></span></td><td><b>Details und Messwerte</b> ein- und ausblenden.</td></tr>
@@ -55,7 +57,7 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 <tr><td>Format</td><td>Container und Übertragungsweg.</td></tr>
 <tr><td>Video / Audio</td><td>Codec, Auflösung, Bildrate, Kanäle, Abtastrate.</td></tr>
 <tr><td>Bitrate</td><td>aktuelle Datenrate des Stroms.</td></tr>
-<tr><td>Dekodierung</td><td><code>webcodecs</code> = Browser (GPU). <code>ffmpeg:vaapi</code>, <code>ffmpeg:cuda</code>, <code>ffmpeg:d3d11va</code>, <code>ffmpeg:videotoolbox</code> = Helfer auf der GPU. <code>ffmpeg:sw</code> = Helfer in Software (mehr CPU-Last).</td></tr>
+<tr><td>Dekodierung</td><td><code>webcodecs</code> = Browser (GPU). <code>ffmpeg:vaapi</code>, <code>ffmpeg:cuda</code> = Helfer auf der GPU. <code>ffmpeg:sw</code> = Helfer in Software (mehr CPU-Last).</td></tr>
 <tr><td>GOP</td><td>Abstand der Schlüsselbilder.</td></tr>
 <tr><td>Beschädigte Pakete</td><td>vom Demuxer als fehlerhaft markierte Pakete.</td></tr>
 <tr><td>Verworfen</td><td>Bilder, die verworfen wurden, weil der PC nicht nachkam.</td></tr>
@@ -99,9 +101,19 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 <p>Der Helfer läuft auf diesem PC und ist nur von hier aus erreichbar (<code>127.0.0.1:8765</code>). Er spielt nur für Controller ab, die dort zugelassen sind.</p>
 <ul>
 <li><b>Mit Erweiterung</b>: Im Symbol der Erweiterung den Controller zulassen. Danach startet die Seite den Helfer selbst; im Popup lässt er sich auch starten und beenden.</li>
-<li><b>Ohne Erweiterung</b>: Helfer aus den Downloads holen und mit <code>start-helper.sh --allow-origin &lt;Adresse des Controllers&gt;</code> starten, oder im Hinweisband <b>Controller im Helfer zulassen</b> wählen.</li>
+<li><b>Ohne Erweiterung</b>: Paket aus den Downloads installieren und mit <code>stream-analyzer helper --allow-origin &lt;Adresse des Controllers&gt;</code> starten, oder im Hinweisband <b>Controller im Helfer zulassen</b> wählen.</li>
 <li>Chrome und Edge fragen einmal nach dem <b>Zugriff auf lokale Netzwerkgeräte</b> – bitte zulassen.</li>
 </ul>`],
+      ["vlc", "Wiedergabe mit VLC", `
+<p>Unter Windows, macOS und anderen Linux-Distributionen spielt <b>VLC</b> (<code>www.videolan.org/vlc</code>) die Quelle ab.</p>
+<ol>
+<li>VLC installieren.</li>
+<li>Quelle wählen und <b>▶</b> oder <b>VLC</b> drücken. Der Browser lädt eine kleine <code>.xspf</code>-Datei.</li>
+<li>Datei öffnen, VLC startet. Tipp: im Browser „Dateien dieses Typs immer öffnen“ wählen.</li>
+</ol>
+<p>Kein Bild? VLC in der Firewall zulassen, oder die im Fenster angezeigte Adresse in VLC unter <i>Medien, Netzwerkstream öffnen</i> eintragen.
+RTSP geht nicht mit dem VLC aus den Paketquellen von Debian und Ubuntu, SRT mit <code>mode=listener</code> erst ab VLC 3.0.24, RIST und RTSPS gar nicht.
+Analyse, Protokoll und das Fensterraster gibt es nur mit dem Helfer.</p>`],
       ["trouble", "Fehlersuche", `
 <table>
 <tr><td>Helfer nicht erreichbar</td><td>Helfer starten (Erweiterung oder von Hand); in Chrome/Edge den Zugriff auf lokale Netzwerkgeräte erlauben.</td></tr>
@@ -111,7 +123,7 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 <tr><td>Kein Ton</td><td>Ton des Fensters einschalten, Lautstärke prüfen; einmal in die Seite klicken (Browser erlauben Ton erst nach einer Bedienung).</td></tr>
 <tr><td>Klötzchen, Dekodierfehler</td><td>Protokoll ansehen: beschädigte Pakete oder CC-Fehler deuten auf Paketverlust im Netz.</td></tr>
 </table>
-<p>Ausführliche Anleitung: <code>docs/ANLEITUNG.md</code> im Repository bzw. im Helfer-Paket.</p>`],
+<p>Ausführliche Anleitung: <code>docs/ANLEITUNG.md</code> im Repository bzw. im Paket.</p>`],
     ],
     info: "Info", version: "Version", mode: "Betriebsart", modeController: "Controller", modeHelper: "Helfer (lokal)",
     helper: "Helfer", helperUrl: "Adresse des Helfers", browser: "Browser", webcodecs: "WebCodecs (GPU-Dekodierung)",
@@ -129,7 +141,8 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 <li>The <b>helper</b> on this PC receives the <b>streams</b> directly from the source. The controller is never in the data path.</li>
 <li>The <b>browser</b> decodes on the graphics card (WebCodecs). Formats the browser cannot handle are decoded by the helper with FFmpeg – on the GPU where possible.</li>
 <li>The <b>controller</b> provides sign-in, the source list, saved views and the central log.</li>
-<li>The <b>browser extension</b> starts the helper automatically when needed.</li>
+<li>The <b>Firefox extension</b> starts the helper automatically when needed.</li>
+<li>The helper is available for <b>Debian 13</b> and <b>Ubuntu 24.04</b>. All other systems play with <b>VLC</b>.</li>
 </ul>`],
       ["start", "Getting started", `
 <ol>
@@ -148,6 +161,7 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 <table>
 <tr><td><span class="hk" data-icon="play"></span></td><td><b>Play</b> – starts the source entered (or Enter in the address field).</td></tr>
 <tr><td><span class="hk" data-icon="stop"></span></td><td><b>Stop</b> – ends reception for this window.</td></tr>
+<tr><td>VLC</td><td><b>Open in VLC</b> – hands the source to VLC (see below) and stops playback in this window.</td></tr>
 <tr><td><span class="hk" data-icon="volume"></span></td><td><b>Sound on/off</b> – key <kbd>M</kbd> when the window is selected.</td></tr>
 <tr><td>Slider</td><td><b>Volume</b> of this window. Each window has its own volume; the level meter keeps running while muted.</td></tr>
 <tr><td><span class="hk" data-icon="info"></span></td><td>Show/hide <b>details and measurements</b>.</td></tr>
@@ -171,7 +185,7 @@ The latest finding is shown as a coloured line in the picture.</p>`],
 <tr><td>Format</td><td>container and transport.</td></tr>
 <tr><td>Video / Audio</td><td>codec, resolution, frame rate, channels, sample rate.</td></tr>
 <tr><td>Bitrate</td><td>current data rate.</td></tr>
-<tr><td>Decoding</td><td><code>webcodecs</code> = browser (GPU). <code>ffmpeg:vaapi</code>, <code>ffmpeg:cuda</code>, <code>ffmpeg:d3d11va</code>, <code>ffmpeg:videotoolbox</code> = helper on the GPU. <code>ffmpeg:sw</code> = helper in software (more CPU load).</td></tr>
+<tr><td>Decoding</td><td><code>webcodecs</code> = browser (GPU). <code>ffmpeg:vaapi</code>, <code>ffmpeg:cuda</code> = helper on the GPU. <code>ffmpeg:sw</code> = helper in software (more CPU load).</td></tr>
 <tr><td>GOP</td><td>key frame interval.</td></tr>
 <tr><td>Corrupt packets</td><td>packets flagged as damaged by the demuxer.</td></tr>
 <tr><td>Dropped</td><td>frames dropped because the PC could not keep up.</td></tr>
@@ -215,9 +229,19 @@ The latest finding is shown as a coloured line in the picture.</p>`],
 <p>The helper runs on this PC and is only reachable from here (<code>127.0.0.1:8765</code>). It only plays for controllers allowed there.</p>
 <ul>
 <li><b>With the extension</b>: allow the controller in the extension's popup. The page then starts the helper by itself; the popup can also start and stop it.</li>
-<li><b>Without the extension</b>: download the helper and start it with <code>start-helper.sh --allow-origin &lt;controller address&gt;</code>, or choose <b>Allow this controller in the helper</b> in the banner.</li>
+<li><b>Without the extension</b>: install the package from the downloads and start it with <code>stream-analyzer helper --allow-origin &lt;controller address&gt;</code>, or choose <b>Allow this controller in the helper</b> in the banner.</li>
 <li>Chrome and Edge ask once for <b>access to local network devices</b> – please allow it.</li>
 </ul>`],
+      ["vlc", "Playback with VLC", `
+<p>On Windows, macOS and other Linux distributions <b>VLC</b> (<code>www.videolan.org/vlc</code>) plays the source.</p>
+<ol>
+<li>Install VLC.</li>
+<li>Choose a source and press <b>▶</b> or <b>VLC</b>. The browser downloads a small <code>.xspf</code> file.</li>
+<li>Open the file and VLC starts. Tip: choose “Always open files of this type” in the browser.</li>
+</ol>
+<p>No picture? Allow VLC in the firewall, or enter the address shown in the window in VLC under <i>Media, Open Network Stream</i>.
+RTSP does not work with the VLC from the Debian and Ubuntu repositories, SRT with <code>mode=listener</code> needs VLC 3.0.24, RIST and RTSPS do not work at all.
+Analysis, log and the window grid need the helper.</p>`],
       ["trouble", "Troubleshooting", `
 <table>
 <tr><td>Helper not reachable</td><td>Start the helper (extension or manually); in Chrome/Edge allow access to local network devices.</td></tr>
