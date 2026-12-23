@@ -42,7 +42,12 @@ jobs:
         run: choco install vlc ffmpeg -y --no-progress
       - name: VLC und ffmpeg (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg && brew install --cask vlc
+        run: |
+          brew install ffmpeg-full # das normale ffmpeg von Homebrew hat kein SRT
+          brew install --cask vlc
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+          # der Rechner hat keinen Weg für Multicast ("No route to host") → über Loopback
+          sudo route -n add -net 239.255.77.0/24 -interface lo0
       - name: Adressen
         run: node --test test/vlc.test.js
       - name: Echte Ströme

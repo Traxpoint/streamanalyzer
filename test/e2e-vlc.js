@@ -27,9 +27,10 @@ function run(cmd, args, opts = {}) {
   return p;
 }
 const env = { ...process.env, HOME: process.platform === "linux" ? work : process.env.HOME, XDG_RUNTIME_DIR: work };
-const runVlc = args => run(vlc, ["-I", "dummy", "--ignore-config", "--no-one-instance", "-vv", ...args], { env, ...drop });
+const runVlc = args => run(vlc, ["-I", "dummy", "--ignore-config",
+  ...(process.platform === "darwin" ? [] : ["--no-one-instance"]), "-vv", ...args], { env, ...drop });
 
-const protocols = spawnSync("ffmpeg", ["-hide_banner", "-protocols"], { encoding: "utf8" }).stdout || "";
+const protocols = (spawnSync("ffmpeg", ["-hide_banner", "-protocols"], { encoding: "utf8" }).stdout || "").split(/\s+/);
 const ts = path.join(work, "in.ts");
 const made = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25",
   "-f", "lavfi", "-i", "sine=frequency=1000:sample_rate=48000", "-t", "40", "-c:v", "libx264", "-preset", "ultrafast",
