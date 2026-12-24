@@ -12,8 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* && rustup default stable
 WORKDIR /build/src
 COPY . .
-RUN packaging/debian/build.sh /out && packaging/extension/build.sh /out \
-    && dpkg-deb -x /out/stream-analyzer_*_amd64.deb /pkg
+RUN packaging/debian/build.sh /out && packaging/extension/build.sh /out
 
 FROM debian:trixie AS debian
 ENV DEBIAN_FRONTEND=noninteractive PATH=/root/.cargo/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -23,15 +22,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* && rustup default stable
 WORKDIR /build/src
 COPY . .
-RUN packaging/debian/build.sh /out
+RUN packaging/debian/build.sh /out && dpkg-deb -x /out/stream-analyzer_*_amd64.deb /pkg
 
-FROM ubuntu:24.04
+# Debian als Laufzeit: Sicherheitsupdates für FFmpeg gibt es dort frei, bei Ubuntu 24.04 nur mit Ubuntu Pro
+FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates libavcodec60 libavformat60 libavutil58 libswscale7 libswresample4 \
+      ca-certificates libavcodec61 libavformat61 libavutil59 libswscale8 libswresample5 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 streamanalyzer && useradd --system --uid 10001 --gid 10001 --home /data streamanalyzer \
     && mkdir -p /data /opt/stream-analyzer/downloads && chown 10001 /data
-COPY --from=ubuntu /pkg/usr/bin/stream-analyzer /usr/local/bin/stream-analyzer
+COPY --from=debian /pkg/usr/bin/stream-analyzer /usr/local/bin/stream-analyzer
 COPY --from=ubuntu /out/ /opt/stream-analyzer/downloads/
 COPY --from=debian /out/ /opt/stream-analyzer/downloads/
 LABEL org.opencontainers.image.source="https://github.com/Traxpoint/streamanalyzer" \

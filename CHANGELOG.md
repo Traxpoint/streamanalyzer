@@ -8,6 +8,7 @@
   * Zugangsdaten in Quell-Adressen erscheinen in Protokollen als `***`, Protokolle sind nur noch für den eigenen
     Benutzer lesbar. Ältere Protokolle bitte löschen (Anleitung, Abschnitt 12).
   * Protokolle werden auch im Dauerbetrieb nach 30 Tagen gelöscht.
+  * Das Docker-Image basiert auf Debian 13 statt Ubuntu 24.04 und bekommt damit freie Sicherheitsupdates für FFmpeg.
 - Hilfe und Kontakt: https://github.com/Traxpoint/streamanalyzer steht in der Hilfe, im Popup der Erweiterung,
   auf der Handbuchseite, in den Anleitungen und in den Angaben für Mozilla.
 - Anleitung zum Selberbauen des Docker-Images; das Image nennt Quelltext und Lizenz.
