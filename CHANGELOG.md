@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Anleitung zum Selberbauen des Docker-Images; das Image nennt Quelltext und Lizenz.
+- Prüfhinweise für Mozilla verweisen auf das öffentliche Repository.
+
 ## 0.3.1 – 2026-12-24
 
 - Firefox-Erweiterung an die Richtlinien und den Vertrag von Mozilla angepasst:

@@ -34,6 +34,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=ubuntu /pkg/usr/bin/stream-analyzer /usr/local/bin/stream-analyzer
 COPY --from=ubuntu /out/ /opt/stream-analyzer/downloads/
 COPY --from=debian /out/ /opt/stream-analyzer/downloads/
+LABEL org.opencontainers.image.source="https://github.com/Traxpoint/streamanalyzer" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
 USER 10001
 ENV DATA_DIR=/data LISTEN=0.0.0.0:8443 TLS_MODE=https
 VOLUME /data

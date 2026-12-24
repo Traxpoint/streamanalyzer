@@ -56,6 +56,20 @@ stream-analyzer helper --allow-origin https://<controller>:8443
 Sign in with `admin` / `password` and set your own password. Without `--allow-origin` the UI offers
 **“Allow this controller in the helper”**. Settings and security details: see the German [README](README.md).
 
+### Build the image yourself
+
+You need Docker (with BuildKit), Git 2.29 or later (the repository uses SHA-256), an amd64 machine and internet access:
+
+```bash
+git clone https://github.com/Traxpoint/streamanalyzer
+cd streamanalyzer
+git checkout v0.3.1                      # the release you want; omit for the current state
+docker build -t stream-analyzer:0.3.1 .
+```
+
+The `Dockerfile` fetches Rust and the FFmpeg libraries and also builds both helper packages (`.deb`). Package and
+compiler versions are not pinned, so the result is not bit-identical to the published image.
+
 ### Other systems: VLC
 
 Helper packages exist for Debian 13 and Ubuntu 24.04 only. On Windows, macOS and other Linux distributions install

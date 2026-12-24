@@ -89,7 +89,8 @@ filtern, gespeichertes laden, als CSV exportieren.
 
 ### Controller (Docker, z. B. Align Controller)
 
-Das Image entsteht beim ersten Release (Workflow `container.yml`). Ohne Registry: `./build-app.sh` erzeugt
+Jedes Release baut das Image (Workflow `container.yml`) und legt es unter `ghcr.io/traxpoint/stream-analyzer` ab;
+selbst bauen: siehe [Image selbst bauen](#image-selbst-bauen). Ohne Registry: `./build-app.sh` erzeugt
 `dist/stream-analyzer-<version>.app` (gzip-komprimiertes `docker save`, wie bei AV Pilot) – auf dem Docker-Host
 `docker load -i stream-analyzer-<version>.app`. `./build-app.sh --prebuilt` nimmt das schon gebaute
 Release-Programm samt FFmpeg-Bibliotheken (Build-System Ubuntu 24.04) und braucht im Docker-Build keine Paketquellen.
@@ -106,6 +107,21 @@ Unter **Quellen** (Admins) die Adressen anlegen.
 
 > Wie bei AV Pilot gilt: Auf dem NETGEAR Align Controller lassen sich Apps nur über den **NETGEAR Align AppHub**
 > installieren. Das Image hier ist für Docker-Hosts; für den Align Controller wird ein AppHub-Paket benötigt.
+
+#### Image selbst bauen
+
+Nötig sind nur Docker (mit BuildKit), Git ab 2.29 (das Repository nutzt SHA-256), ein amd64-Rechner und Internetzugang:
+
+```bash
+git clone https://github.com/Traxpoint/streamanalyzer
+cd streamanalyzer
+git checkout v0.3.1                      # gewünschtes Release; ohne diese Zeile: aktueller Stand
+docker build -t stream-analyzer:0.3.1 .
+docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.1
+```
+
+Rust, FFmpeg-Bibliotheken und beide Helfer-Pakete (`.deb`) holt und baut das `Dockerfile` selbst. Paketstände und
+Compiler sind nicht festgeschrieben, das Ergebnis ist deshalb nicht bitgleich mit dem veröffentlichten Image.
 
 ### Wiedergabe auf dem PC des Nutzers
 
