@@ -33,7 +33,7 @@ jobs:
       - name: FFmpeg-Entwicklungspakete
         run: sudo apt-get update && sudo apt-get install -y pkg-config clang libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
       # feste Version: neue Clippy-Regeln kommen mit jeder Rust-Version; bewusst anheben
-      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: dtolnay/rust-toolchain@1.120.0
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
