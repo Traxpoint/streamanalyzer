@@ -5,6 +5,7 @@
 //! * lauscht standardmäßig nur auf 127.0.0.1,
 //! * Host-Header muss ein Loopback-Name sein (gegen DNS-Rebinding),
 //! * Origin muss die eigene Adresse oder ein zugelassener Controller sein,
+//! * lokale Dateien nur für die eigene Seite, nie für zugelassene Controller,
 //! * höchstens [`MAX_SESSIONS`] gleichzeitige Wiedergaben.
 
 use crate::media::{self, Session};
@@ -68,6 +69,15 @@ impl HelperState {
             *last = m;
             *lk(&self.config) = fsutil::load_json(&self.config_path);
         }
+    }
+
+    /// Dateien dieses PCs öffnet nur die eigene Seite des Helfers oder ein Programm auf diesem PC
+    /// (ohne Origin) – nie ein zugelassener Controller und nie ein anderer Rechner im Netz.
+    fn files_allowed(&self, origin: Option<&str>) -> bool {
+        self.listen.ip().is_loopback()
+            && origin
+                .map(|o| self.own_origins().contains(&normalize_origin(o)))
+                .unwrap_or(true)
     }
 
     fn origin_allowed(&self, origin: &str) -> bool {
@@ -331,9 +341,14 @@ async fn ws(
     if !ok {
         return (StatusCode::FORBIDDEN, "origin_not_allowed").into_response();
     }
+    let files = st.files_allowed(
+        headers
+            .get(header::ORIGIN)
+            .map(|o| o.to_str().unwrap_or_default()),
+    );
     upgrade
         .max_message_size(64 * 1024)
-        .on_upgrade(move |socket| handle_ws(st, socket))
+        .on_upgrade(move |socket| handle_ws(st, socket, files))
 }
 
 struct SlotGuard(Arc<HelperState>);
@@ -343,7 +358,7 @@ impl Drop for SlotGuard {
     }
 }
 
-async fn handle_ws(st: Arc<HelperState>, mut socket: WebSocket) {
+async fn handle_ws(st: Arc<HelperState>, mut socket: WebSocket, files: bool) {
     let send_err = |m: &str| {
         Message::Text(
             serde_json::json!({"type":"error","message":m})
@@ -369,11 +384,19 @@ async fn handle_ws(st: Arc<HelperState>, mut socket: WebSocket) {
         let _ = socket.send(send_err("Startnachricht fehlt")).await;
         return;
     };
-    if let Err(e) = media::check_url(&start.url) {
-        let _ = socket.send(send_err(&format!("{e:#}"))).await;
+    let refused = match media::check_url(&start.url) {
+        Err(e) => Some(format!("{e:#}")),
+        Ok((_, true)) if !files => {
+            Some("Dateien öffnet der Helfer nur über seine eigene Seite".to_string())
+        }
+        Ok(_) => None,
+    };
+    if let Some(m) = refused {
+        let _ = socket.send(send_err(&m)).await;
         return;
     }
-    tracing::info!("Wiedergabe: {}", start.url);
+    let shown = alertlog::mask_url(&start.url);
+    tracing::info!("Wiedergabe: {shown}");
 
     let stop = Arc::new(AtomicBool::new(false));
     // klein halten: lieber Bilder verwerfen als Verzögerung aufbauen
@@ -423,7 +446,7 @@ async fn handle_ws(st: Arc<HelperState>, mut socket: WebSocket) {
         }
     }
     stop.store(true, Ordering::Relaxed);
-    tracing::info!("Wiedergabe beendet: {}", start.url);
+    tracing::info!("Wiedergabe beendet: {shown}");
 }
 
 pub fn config_dir() -> PathBuf {
@@ -532,6 +555,28 @@ mod tests {
             normalize_origin("HTTPS://Align:8080/"),
             "https://align:8080"
         );
+    }
+
+    #[test]
+    fn local_files_only_for_own_page() {
+        let mut st = HelperState {
+            listen: DEFAULT_LISTEN.parse().unwrap(),
+            config_path: PathBuf::from("/nicht/vorhanden"),
+            config: Mutex::new(HelperConfig::default()),
+            config_mtime: Mutex::new(None),
+            token: String::new(),
+            extra_origins: vec!["https://align:8443".into()],
+            sessions: AtomicUsize::new(0),
+        };
+        assert!(st.origin_allowed("https://align:8443"));
+        assert!(!st.files_allowed(Some("https://align:8443")));
+        assert!(!st.files_allowed(Some("")));
+        assert!(st.files_allowed(Some("http://127.0.0.1:8765")));
+        assert!(st.files_allowed(None));
+        // Lauscht der Helfer im Netz, sind Origin und Host frei wählbar
+        st.listen = "0.0.0.0:8765".parse().unwrap();
+        assert!(!st.files_allowed(Some("http://127.0.0.1:8765")));
+        assert!(!st.files_allowed(None));
     }
 
     #[test]

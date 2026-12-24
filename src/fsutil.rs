@@ -33,6 +33,31 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// Öffnet eine Protokolldatei zum Anhängen, nur für den eigenen Benutzer lesbar (0600).
+pub fn open_append_private(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let f = opts.open(path)?;
+    restrict(path);
+    Ok(f)
+}
+
+/// Nimmt anderen Benutzern den Zugriff auf eine vorhandene Datei (0600).
+pub fn restrict(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+}
+
 pub fn save_json<T: Serialize>(path: &Path, v: &T) -> Result<()> {
     atomic_write(path, &serde_json::to_vec_pretty(v)?)
 }

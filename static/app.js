@@ -531,8 +531,17 @@ function animate(ts) {
 // ---------- Analyse-Protokoll ----------
 const LEVELS = { info: 0, warn: 1, error: 2 };
 
+// Zugangsdaten aus Adressen entfernen (Anzeige, CSV, Controller); wie alertlog::mask_url
+function maskUrl(s) {
+  const m = /^([^:/]+):\/\/([^/?#]*)(.*)$/.exec(s || "");
+  if (!m) return s || "";
+  const auth = /^(udp|rtp)$/i.test(m[1]) ? m[2] : m[2].replace(/^.+@/, "***@");
+  return m[1] + "://" + auth + m[3].replace(/([?&][^=&]*(?:pass|pwd|secret|token|key|auth|sig|streamid)[^=&]*=)[^&]*/gi, "$1***");
+}
+
 function onAlert(p, a) {
-  const entry = Object.assign({}, a, { tile: p.name || p.url, tileIndex: p.index + 1, source: p.url });
+  const source = maskUrl(p.url);
+  const entry = Object.assign({}, a, { tile: maskUrl(p.name) || source, tileIndex: p.index + 1, source });
   App.log.push(entry);
   if (App.log.length > 5000) App.log.splice(0, App.log.length - 5000);
   if (App.mode === "controller") App.pendingEvents.push(entry);

@@ -330,6 +330,10 @@ WantedBy=default.target
 | Protokoll des Helfers (bei Start über die Erweiterung) | `helper.log` |
 | Analyse-Protokoll | `logs/analysis-JJJJ-MM-TT.jsonl` (30 Tage) |
 
+Protokolle sind nur für den eigenen Benutzer lesbar, Zugangsdaten in Quell-Adressen erscheinen darin als `***`.
+Bis 0.3.1 standen sie im Klartext: Wer Quellen mit Passwort benutzt hat, löscht nach dem Update `helper.log` und den
+Ordner `logs`, auf dem Controller den Ordner `/data/events`.
+
 **Deinstallation:**
 
 1. Erweiterung in Firefox entfernen.

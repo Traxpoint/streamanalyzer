@@ -9,7 +9,7 @@ use crate::auth::{Auth, Who};
 use crate::sync::lk;
 use crate::{fsutil, web};
 use axum::body::Body;
-use axum::extract::{Path, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, Response, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse};
@@ -19,6 +19,8 @@ use serde::{Deserialize, Serialize};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{Semaphore, SemaphorePermit};
 
 const COOKIE: &str = "sa_session";
 const MAX_SOURCES: usize = 500;
@@ -64,9 +66,23 @@ pub struct Ctrl {
     pub sources: Mutex<Vec<Source>>,
     pub helper_url: String,
     pub secure_cookie: bool,
+    /// Begrenzt gleichzeitige Passwort-Berechnungen (PBKDF2), damit Anmeldeversuche weder die
+    /// CPU auslasten noch unbegrenzt Einträge in der Login-Bremse anlegen.
+    pub kdf: Semaphore,
 }
 
+const KDF_PARALLEL: usize = 2;
+const KDF_WAIT: Duration = Duration::from_secs(10);
+/// Anmeldung und Passwortwechsel brauchen nur wenige Bytes
+const AUTH_BODY: usize = 16 * 1024;
+
 impl Ctrl {
+    async fn kdf_slot(&self) -> Option<SemaphorePermit<'_>> {
+        tokio::time::timeout(KDF_WAIT, self.kdf.acquire())
+            .await
+            .ok()?
+            .ok()
+    }
     fn sources_path(&self) -> PathBuf {
         self.data_dir.join("sources.json")
     }
@@ -168,6 +184,9 @@ struct LoginBody {
 }
 
 async fn login(State(st): State<Arc<Ctrl>>, Json(b): Json<LoginBody>) -> Response<Body> {
+    let Some(_slot) = st.kdf_slot().await else {
+        return err(StatusCode::TOO_MANY_REQUESTS, "too_many_attempts");
+    };
     let st2 = st.clone();
     let res = tokio::task::spawn_blocking(move || st2.auth.login(&b.username, &b.password)).await;
     match res {
@@ -219,6 +238,9 @@ async fn password(
     let Some(token) = token_from(&headers) else {
         return err(StatusCode::UNAUTHORIZED, "not_logged_in");
     };
+    let Some(_slot) = st.kdf_slot().await else {
+        return err(StatusCode::TOO_MANY_REQUESTS, "too_many_attempts");
+    };
     let st2 = st.clone();
     match tokio::task::spawn_blocking(move || st2.auth.change_password(&token, &b.old, &b.new))
         .await
@@ -250,8 +272,8 @@ fn validate_source(s: &mut Source) -> Result<(), String> {
     if s.name.is_empty() {
         return Err("name_required".into());
     }
-    crate::media::check_url(&s.url).map_err(|e| e.to_string())?;
-    if s.url.starts_with('/') || s.url.starts_with("file:") {
+    let (_, is_file) = crate::media::check_url(&s.url).map_err(|e| e.to_string())?;
+    if is_file {
         return Err("file_not_allowed".into());
     }
     if s.id.is_empty() {
@@ -414,8 +436,8 @@ async fn post_events(
             "message": clip(&e.message, 300),
             "value": e.value.filter(|v| v.is_finite()),
             "tool": clip(&e.tool, 20),
-            "source": clip(&e.source, 300),
-            "tile": clip(&e.tile, 80),
+            "source": clip(&crate::alertlog::mask_url(&e.source), 300),
+            "tile": clip(&crate::alertlog::mask_url(&e.tile), 80),
             "user": who.name,
         });
         crate::alertlog::write_value(ts, &v);
@@ -455,16 +477,22 @@ pub fn router(st: Arc<Ctrl>) -> Router {
         .route("/static/{*path}", get(web::static_file))
         .route("/healthz", get(|| async { "ok" }))
         .route("/api/config", get(config))
-        .route("/api/auth/login", post(login))
+        .route(
+            "/api/auth/login",
+            post(login).layer(DefaultBodyLimit::max(AUTH_BODY)),
+        )
         .route("/api/auth/logout", post(logout))
         .route("/api/auth/status", get(status))
-        .route("/api/auth/password", post(password))
+        .route(
+            "/api/auth/password",
+            post(password).layer(DefaultBodyLimit::max(AUTH_BODY)),
+        )
         .route("/api/sources", get(get_sources).put(put_sources))
         .route("/api/layout", get(get_layout).put(put_layout))
         .route("/api/events", get(get_events).post(post_events))
         .route("/api/downloads", get(list_downloads))
         .route("/downloads/{name}", get(download))
-        .layer(axum::extract::DefaultBodyLimit::max(1024 * 1024))
+        .layer(DefaultBodyLimit::max(1024 * 1024))
         .layer(middleware::from_fn_with_state(st.clone(), guard))
         .with_state(st)
 }
@@ -489,6 +517,7 @@ pub async fn run(o: ServeOpts) -> anyhow::Result<()> {
         sources: Mutex::new(sources),
         helper_url: o.helper_url.clone(),
         secure_cookie: o.tls,
+        kdf: Semaphore::new(KDF_PARALLEL),
     });
     let app = router(st);
     if o.tls {
@@ -527,6 +556,8 @@ mod tests {
             url: "/etc/passwd".into(),
             ..Default::default()
         };
+        assert!(validate_source(&mut f).is_err());
+        f.url = "FILE:///etc/passwd".into();
         assert!(validate_source(&mut f).is_err());
     }
 

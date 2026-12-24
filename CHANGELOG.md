@@ -2,6 +2,12 @@
 
 ## 0.3.2 – 2026-12-24
 
+- Sicherheit:
+  * Lokale Dateien öffnet der Helfer nur noch über seine eigene Seite, nicht mehr für zugelassene Controller.
+  * Die Login-Bremse gilt auch für gleichzeitige Versuche; ihre Tabelle kann nicht mehr unbegrenzt wachsen.
+  * Zugangsdaten in Quell-Adressen erscheinen in Protokollen als `***`, Protokolle sind nur noch für den eigenen
+    Benutzer lesbar. Ältere Protokolle bitte löschen (Anleitung, Abschnitt 12).
+  * Protokolle werden auch im Dauerbetrieb nach 30 Tagen gelöscht.
 - Hilfe und Kontakt: https://github.com/Traxpoint/streamanalyzer steht in der Hilfe, im Popup der Erweiterung,
   auf der Handbuchseite, in den Anleitungen und in den Angaben für Mozilla.
 - Anleitung zum Selberbauen des Docker-Images; das Image nennt Quelltext und Lizenz.

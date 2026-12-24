@@ -182,10 +182,7 @@ fn start(listen: SocketAddr) -> Result<Value> {
     let exe = std::env::current_exe().context("eigenes Programm nicht gefunden")?;
     let dir = helper::config_dir();
     std::fs::create_dir_all(&dir)?;
-    let log = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join("helper.log"))?;
+    let log = crate::fsutil::open_append_private(&dir.join("helper.log"))?;
     let mut cmd = std::process::Command::new(exe);
     cmd.arg("helper")
         .arg("--listen")

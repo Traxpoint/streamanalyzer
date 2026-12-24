@@ -2,6 +2,7 @@
 //! höchstens [`KEEP_DAYS`] Tage. Liegt auf dem Client (dort entstehen die Daten).
 
 use crate::analysis::Alert;
+use crate::fsutil;
 use crate::sync::lk;
 use serde::Serialize;
 use std::io::Write;
@@ -20,13 +21,74 @@ pub struct Entry<'a> {
     pub tool: &'a str,
 }
 
+const CLEANUP_EVERY: std::time::Duration = std::time::Duration::from_secs(6 * 3600);
+
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 static LOCK: Mutex<()> = Mutex::new(());
 
 pub fn init(dir: PathBuf) {
     let _ = std::fs::create_dir_all(&dir);
     let _ = DIR.set(dir);
-    cleanup();
+    // Protokolle älterer Versionen waren für alle Benutzer des Rechners lesbar
+    for e in DIR
+        .get()
+        .and_then(|d| std::fs::read_dir(d).ok())
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        if e.file_name().to_string_lossy().starts_with("analysis-") {
+            fsutil::restrict(&e.path());
+        }
+    }
+    // Auch im Dauerbetrieb aufräumen, nicht nur beim Start
+    let _ = std::thread::Builder::new()
+        .name("log-cleanup".into())
+        .spawn(|| loop {
+            cleanup();
+            std::thread::sleep(CLEANUP_EVERY);
+        });
+}
+
+/// Entfernt Zugangsdaten aus einer Quell-Adresse, bevor sie ins Protokoll geht:
+/// `rtsp://nutzer:passwort@host` → `rtsp://***@host`, `passphrase=…` → `passphrase=***`.
+pub fn mask_url(s: &str) -> String {
+    let Some((scheme, rest)) = s.split_once("://") else {
+        return s.to_string();
+    };
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(end);
+    // Bei UDP/RTP steht vor dem @ die Absender-Adresse (Multicast), kein Zugang
+    let multicast = ["udp", "rtp"]
+        .iter()
+        .any(|x| scheme.trim().eq_ignore_ascii_case(x));
+    let authority = match authority.rsplit_once('@') {
+        Some((user, host)) if !user.is_empty() && !multicast => format!("***@{host}"),
+        _ => authority.to_string(),
+    };
+    let tail = match tail.split_once('?') {
+        None => tail.to_string(),
+        Some((path, query)) => {
+            let query: Vec<String> = query
+                .split('&')
+                .map(|kv| match kv.split_once('=') {
+                    Some((k, _)) if is_secret_key(k) => format!("{k}=***"),
+                    _ => kv.to_string(),
+                })
+                .collect();
+            format!("{path}?{}", query.join("&"))
+        }
+    };
+    format!("{scheme}://{authority}{tail}")
+}
+
+fn is_secret_key(k: &str) -> bool {
+    let k = k.to_ascii_lowercase();
+    [
+        "pass", "pwd", "secret", "token", "key", "auth", "sig", "streamid",
+    ]
+    .iter()
+    .any(|x| k.contains(x))
 }
 
 /// Tag (UTC) als JJJJ-MM-TT aus Unix-Millisekunden
@@ -48,7 +110,7 @@ pub fn day(ts_ms: u64) -> String {
 pub fn write(alert: &Alert, source: &str, tool: &str) {
     if let Ok(v) = serde_json::to_value(Entry {
         alert,
-        source,
+        source: &mask_url(source),
         tool,
     }) {
         write_value(alert.ts, &v);
@@ -67,11 +129,7 @@ pub fn write_value(ts_ms: u64, v: &serde_json::Value) {
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > MAX_FILE_BYTES {
         return;
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-    {
+    if let Ok(mut f) = fsutil::open_append_private(&path) {
         let _ = f.write_all(line.as_bytes());
     }
 }
@@ -137,6 +195,36 @@ fn cleanup() {
 
 #[cfg(test)]
 mod tests {
+    use super::mask_url;
+
+    #[test]
+    fn credentials_are_masked() {
+        for (url, want) in [
+            (
+                "rtsp://nutzer:geheim@cam:554/live",
+                "rtsp://***@cam:554/live",
+            ),
+            ("rtsp://u:p@ss@cam/live", "rtsp://***@cam/live"),
+            (
+                "srt://10.0.0.1:9000?mode=caller&passphrase=geheim&latency=200",
+                "srt://10.0.0.1:9000?mode=caller&passphrase=***&latency=200",
+            ),
+            (
+                "https://s/live.m3u8?access_token=geheim",
+                "https://s/live.m3u8?access_token=***",
+            ),
+            ("udp://@239.1.1.1:5000", "udp://@239.1.1.1:5000"),
+            (
+                "rtp://10.0.0.9@232.1.1.1:5004",
+                "rtp://10.0.0.9@232.1.1.1:5004",
+            ),
+            ("https://s/a@b.ts", "https://s/a@b.ts"),
+            ("Kamera Bühne", "Kamera Bühne"),
+        ] {
+            assert_eq!(mask_url(url), want);
+        }
+    }
+
     #[test]
     fn day_format() {
         assert_eq!(super::day(0), "1970-01-01");

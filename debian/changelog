@@ -1,5 +1,8 @@
-stream-analyzer (0.3.2) unstable; urgency=medium
+stream-analyzer (0.3.2) unstable; urgency=high
 
+  * Security: allowed controllers can no longer open local files through the
+    helper, the login throttle also covers parallel attempts, credentials in
+    source addresses are masked in the logs, logs are private to the user.
   * Help and contact address in the user interface, the browser extension, the
     manual page and the guides.
 

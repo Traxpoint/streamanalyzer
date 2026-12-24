@@ -20,6 +20,8 @@ const KDF_ITER: u32 = 600_000;
 const IDLE: Duration = Duration::from_secs(8 * 3600);
 const MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
 const MAX_FAILS: u32 = 10;
+/// Höchstlänge von Name und Passwort bei der Anmeldung (Bytes)
+const MAX_INPUT: usize = 1024;
 const LOCKOUT: Duration = Duration::from_secs(60);
 pub const DEFAULT_PASSWORD: &str = "password";
 
@@ -160,13 +162,19 @@ impl Auth {
 
     /// Prüft Name/Passwort (blockierend wegen PBKDF2: aus async-Code per spawn_blocking).
     pub fn login(&self, name: &str, pw: &str) -> Result<String> {
+        if name.len() > MAX_INPUT || pw.len() > MAX_INPUT {
+            bail!("invalid_credentials");
+        }
+        // Versuch vor der langen Berechnung zählen: sonst laufen gleichzeitige Versuche
+        // an der Sperre vorbei. Eine erfolgreiche Anmeldung löscht den Zähler.
         {
-            let fails = lk(&self.fails);
-            if let Some((n, at)) = fails.get(name) {
-                if *n >= MAX_FAILS && at.elapsed() < LOCKOUT {
-                    bail!("too_many_attempts");
-                }
+            let mut fails = lk(&self.fails);
+            fails.retain(|_, (_, at)| at.elapsed() < LOCKOUT);
+            let e = fails.entry(name.to_string()).or_insert((0, Instant::now()));
+            if e.0 >= MAX_FAILS {
+                bail!("too_many_attempts");
             }
+            *e = (e.0 + 1, Instant::now());
         }
         let user = lk(&self.users).iter().find(|u| u.name == name).cloned();
         let ok = match &user {
@@ -178,13 +186,6 @@ impl Auth {
             }
         };
         if !ok {
-            let mut fails = lk(&self.fails);
-            let e = fails.entry(name.to_string()).or_insert((0, Instant::now()));
-            if e.1.elapsed() >= LOCKOUT {
-                *e = (0, Instant::now());
-            }
-            e.0 += 1;
-            e.1 = Instant::now();
             bail!("invalid_credentials");
         }
         lk(&self.fails).remove(name);
@@ -228,7 +229,7 @@ impl Auth {
         let who = self
             .who(token)
             .ok_or_else(|| anyhow::anyhow!("not_logged_in"))?;
-        if new.chars().count() < 8 || new == DEFAULT_PASSWORD {
+        if new.chars().count() < 8 || new.len() > MAX_INPUT || new == DEFAULT_PASSWORD {
             bail!("password_too_weak");
         }
         let stored = lk(&self.users)
@@ -265,6 +266,41 @@ mod tests {
         // RFC 7914, Abschnitt 11: PBKDF2-HMAC-SHA256("passwd", "salt", 1)
         let h = pbkdf2_sha256(b"passwd", b"salt", 1);
         assert_eq!(hex(&h[..16]), "55ac046e56e3089fec1691c22544b605");
+    }
+
+    #[test]
+    fn parallel_guesses_are_limited() {
+        let dir = std::env::temp_dir().join(format!("sa-auth-par-{}", std::process::id()));
+        let a = Auth::load(&dir).unwrap();
+        // billiger Hash, damit der Test schnell bleibt
+        let h = pbkdf2_sha256(b"richtig", b"salz", 1000);
+        lk(&a.users)[0].password = format!("pbkdf2-sha256$1000$salz${}", hex(&h));
+        let checked = std::sync::atomic::AtomicU32::new(0);
+        std::thread::scope(|s| {
+            for _ in 0..40 {
+                s.spawn(|| {
+                    let e = a.login("admin", "falsch").unwrap_err().to_string();
+                    if e == "invalid_credentials" {
+                        checked.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
+                });
+            }
+        });
+        assert_eq!(checked.into_inner(), MAX_FAILS);
+        assert_eq!(
+            a.login("admin", "richtig").unwrap_err().to_string(),
+            "too_many_attempts"
+        );
+        // Überlange Namen landen nicht in der Tabelle, abgelaufene Einträge verschwinden
+        assert!(a.login(&"x".repeat(MAX_INPUT + 1), "x").is_err());
+        assert_eq!(lk(&a.fails).len(), 1);
+        if let Some(old) = Instant::now().checked_sub(LOCKOUT) {
+            lk(&a.fails).insert("alt".into(), (MAX_FAILS, old));
+            lk(&a.fails).insert("admin".into(), (MAX_FAILS, old));
+            assert!(a.login("admin", "richtig").is_ok());
+            assert!(lk(&a.fails).is_empty());
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
