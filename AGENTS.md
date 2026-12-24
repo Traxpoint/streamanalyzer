@@ -43,6 +43,8 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   Origin-Prüfung bei schreibenden Anfragen (HTTP/2: Host aus `:authority`).
 - `auth.rs` PBKDF2-HMAC-SHA256 600k, Sitzungen gehasht, Leerlauf 8 h / max. 7 Tage, Login-Bremse.
 - `fsutil.rs` `atomic_write` (0600, fsync, rename, `.bak`), `load_json` (kaputte Datei → `*.defekt-<Zeit>`, nie still leer).
+- `sandbox.rs` beschränkt den Dateizugriff mit Landlock (Helfer, Controller, `probe`/`analyze`), vor der tokio-Laufzeit und
+  vererbt an Kinder (`tsp`). Neue Ordner, Geräte oder Hilfsprogramme dort freigeben; `test/e2e-sandbox.py` prüft es.
 - `sync.rs` `lk()` statt `lock().unwrap()`.
 - `tls.rs` eigenes Zertifikat oder selbstsigniert in `DATA_DIR/tls`.
 
@@ -80,12 +82,15 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   `/usr/lib/mozilla/…`. Version in `debian/changelog`
   mit Cargo.toml gleich halten. Gebaut für Debian 13 und Ubuntu 24.04 (eigene FFmpeg-Versionen, daher je ein Paket,
   `packaging/debian/build.sh`; auch das Dockerfile baut damit beide für die Downloads).
+- `packaging/linux/`: Menüeintrag und AppStream-Daten (Autor, Lizenz für Discover/GNOME Software). Beim Öffnen einer
+  `.deb`-Datei zeigt Discover immer „Unbekannter Autor“, „Unbekannt“ und „Voller Zugriff“ (fest einprogrammiert).
 - `.github/workflows/packages.yml` baut und prüft beide Pakete (Installation, Native-Host-Aufruf) und hängt sie
   an das Release.
 
 ## Tests
 - `cargo test` (Unit-Tests inkl. TS-Testströme, Analyzer, Auth, Origins, URL-Prüfung).
 - `test/e2e-analyze.sh <binary>`: echte Datei mit CC-Fehlern durch `ts-check` und `analyze`.
+- `test/e2e-sandbox.py <binary>`: Dateizugriff des laufenden Helfers und seiner Kinder, mit Gegenprobe ohne Schutz.
 - `test/e2e-vlc.js [vlc]`: echte Ströme (UDP, RTP, SRT, RTSP, HLS) über die `.xspf` in VLC, zählt dekodierte Bilder. Linux in
   `tests.yml`, Windows und macOS in `vlc.yml`.
 - Browser-Ende-zu-Ende lokal mit Puppeteer + Chrome (UDP-Multicast per ffmpeg, Controller + Helfer).

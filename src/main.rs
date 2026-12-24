@@ -16,6 +16,7 @@ mod helper;
 mod media;
 mod native;
 mod proto;
+mod sandbox;
 mod sync;
 mod tls;
 mod ts;
@@ -136,8 +137,25 @@ fn main() -> Result<()> {
             allow_origin,
             open,
         } => {
-            alertlog::init(helper::config_dir().join("logs"));
-            runtime()?.block_on(helper::run(listen, allow_origin, open))
+            if open && native::running(listen) {
+                // zweiter Klick auf den Menüeintrag: Der Helfer läuft schon
+                helper::open_page(listen);
+                return Ok(());
+            }
+            let listener = helper::bind(listen)?;
+            // Der Browser darf die Beschränkung nicht erben, deshalb vorher; seine Anfrage wartet im Socket
+            if open {
+                helper::open_page(listen);
+            }
+            let dir = helper::config_dir();
+            std::fs::create_dir_all(&dir)?;
+            sandbox::restrict(sandbox::Paths {
+                write: vec![dir.clone()],
+                home: true,
+                ..Default::default()
+            });
+            alertlog::init(dir.join("logs"));
+            runtime()?.block_on(helper::run(listener, listen, allow_origin))
         }
         Cmd::Serve {
             listen,
@@ -148,6 +166,16 @@ fn main() -> Result<()> {
             tls_key,
         } => {
             let tls = tls_mode != "off";
+            std::fs::create_dir_all(&data_dir)?;
+            sandbox::restrict(sandbox::Paths {
+                write: vec![data_dir.clone()],
+                read: [&tls_cert, &tls_key]
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect(),
+                home: false,
+            });
             runtime()?.block_on(controller::run(controller::ServeOpts {
                 listen,
                 data_dir,
@@ -179,11 +207,13 @@ fn main() -> Result<()> {
         }
         Cmd::Probe { url } => {
             let url = local_path(url);
+            restrict_cli(&url);
             println!("{}", serde_json::to_string_pretty(&media::probe(&url)?)?);
             Ok(())
         }
         Cmd::Analyze { url, seconds } => {
             let url = local_path(url);
+            restrict_cli(&url);
             let report = runtime()?.block_on(media::analyze_cli(url, seconds))?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
@@ -213,6 +243,16 @@ fn local_path(url: String) -> String {
         }
     }
     url
+}
+
+/// Einmalige Aufrufe lesen nur: die genannte Datei samt Ordner (Wiedergabelisten), sonst nur Systemdateien
+fn restrict_cli(url: &str) {
+    let file = std::path::Path::new(url.strip_prefix("file://").unwrap_or(url));
+    let dir = file.is_file().then(|| file.parent()).flatten();
+    sandbox::restrict(sandbox::Paths {
+        read: dir.map(|d| d.to_path_buf()).into_iter().collect(),
+        ..Default::default()
+    });
 }
 
 fn runtime() -> Result<tokio::runtime::Runtime> {

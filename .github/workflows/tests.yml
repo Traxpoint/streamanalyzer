@@ -61,6 +61,8 @@ jobs:
       - run: cargo build --locked
       - name: Ende-zu-Ende (Datei mit absichtlichen CC-Fehlern)
         run: test/e2e-analyze.sh target/debug/stream-analyzer
+      - name: Dateizugriff ist beschränkt (Landlock, mit Gegenprobe)
+        run: test/e2e-sandbox.py target/debug/stream-analyzer
       - name: Wiedergabe mit VLC (echte Ströme über die .xspf-Datei der Oberfläche)
         run: |
           node --test test/vlc.test.js

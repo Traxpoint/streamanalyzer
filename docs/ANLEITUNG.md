@@ -110,6 +110,13 @@ Das Paket folgt den Debian-Regeln: FFmpeg kommt aus den Paketquellen der Distrib
 `/usr/share/doc/stream-analyzer/`. Native Messaging ist systemweit für **Firefox** eingerichtet.
 Entfernen: `sudo apt remove stream-analyzer`.
 
+Im Anwendungsmenü startet **StreamAnalyzer** den Helfer und öffnet seine Seite im Browser.
+
+**Anzeige in Discover (KDE):** Beim Öffnen der `.deb`-Datei stehen dort „Unbekannter Autor“, „Lizenz: Unbekannt“ und
+„Voller Zugriff“. Das zeigt Discover bei jeder `.deb`-Datei, unabhängig vom Inhalt. Nach der Installation erscheinen
+Autor (Traxpoint) und Lizenz (GPL-3.0-or-later); „Voller Zugriff“ bleibt bei allen Paketen dieser Art stehen. Worauf das
+Programm tatsächlich zugreift, steht in Abschnitt 12.
+
 **Andere Distributionen, Windows, macOS:** kein Helfer-Paket, Wiedergabe mit VLC (Abschnitt 13).
 
 **Firefox als Flatpak** wird nicht unterstützt (Native Messaging ist dort gesperrt) – Firefox aus dem Paket
@@ -333,6 +340,18 @@ WantedBy=default.target
 Protokolle sind nur für den eigenen Benutzer lesbar, Zugangsdaten in Quell-Adressen erscheinen darin als `***`.
 Bis 0.3.1 standen sie im Klartext: Wer Quellen mit Passwort benutzt hat, löscht nach dem Update `helper.log` und den
 Ordner `logs`, auf dem Controller den Ordner `/data/events`.
+
+**Dateizugriff:** Das Programm läuft mit den Rechten des angemeldeten Benutzers, ohne Systemdienst, und beschränkt sich
+ab Linux 5.13 zusätzlich selbst (Landlock):
+
+* **Schreiben** nur im Konfigurationsordner, beim Controller nur im Datenordner.
+* **Lesen** von Systemordnern, Datenträgern und den sichtbaren Dateien und Ordnern im Home (für die Wiedergabe von
+  Dateien). Versteckte Ordner wie `~/.ssh` oder Browserprofile sowie die Ordner anderer Benutzer bleiben gesperrt.
+* **Geräte** nur zur Grafikbeschleunigung, nicht Kamera oder Mikrofon.
+* **Netzwerk** ist nicht beschränkt, weil Quellen überall liegen können.
+
+Ein neuer Ordner direkt im Home ist erst nach einem Neustart des Helfers lesbar. Abschalten zum Testen:
+`SA_SANDBOX=off stream-analyzer helper`.
 
 **Deinstallation:**
 

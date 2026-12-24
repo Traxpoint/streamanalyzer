@@ -36,5 +36,9 @@ Description: multiview player and stream analyser for AV-over-IP
  WebCodecs. The same program also provides the controller web interface
  ("stream-analyzer serve").
  .
+ The program runs with the rights of the user, without a system service, and
+ limits its own file access with Landlock: it writes only to its configuration
+ directory and cannot read hidden directories such as ~/.ssh.
+ .
  The native messaging host for the Firefox extension, which starts the helper
  on demand, is registered system-wide.

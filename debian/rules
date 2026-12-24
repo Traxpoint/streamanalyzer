@@ -12,7 +12,8 @@ export RUSTFLAGS = -C link-arg=-Wl,-z,relro,-z,now
 
 PKG = debian/stream-analyzer
 BIN = $(CARGO_TARGET_DIR)/release/stream-analyzer
-NMH = de.traxpoint.streamanalyzer.json
+APPID = de.traxpoint.streamanalyzer
+NMH = $(APPID).json
 
 %:
 	dh $@
@@ -33,6 +34,9 @@ override_dh_auto_install:
 	install -d $(PKG)/usr/lib/mozilla/native-messaging-hosts
 	$(BIN) native-manifest --path /usr/bin/stream-analyzer > $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
 	chmod 0644 $(PKG)/usr/lib/mozilla/native-messaging-hosts/$(NMH)
+	# Symbole für Menü und Softwareverwaltung (Eintrag und AppStream-Daten: debian/stream-analyzer.install)
+	install -D -m 0644 static/icon.svg $(PKG)/usr/share/icons/hicolor/scalable/apps/$(APPID).svg
+	install -D -m 0644 extension/icons/icon-128.png $(PKG)/usr/share/icons/hicolor/128x128/apps/$(APPID).png
 
 override_dh_auto_clean:
 	rm -rf target debian/cargo-home

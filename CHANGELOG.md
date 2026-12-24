@@ -1,5 +1,13 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Debian/Ubuntu-Paket: Autor (Traxpoint), Lizenz (GPL-3.0-or-later), Beschreibung und Symbol stehen als AppStream-Daten
+  im Paket; Discover und GNOME Software zeigen sie nach der Installation. Neu ist ein Eintrag im Anwendungsmenü, der den
+  Helfer startet und seine Seite öffnet.
+- Sicherheit: Helfer und Controller beschränken ihren Dateizugriff selbst (Landlock, ab Linux 5.13). Geschrieben wird nur
+  im eigenen Konfigurations- bzw. Datenordner, versteckte Ordner wie `~/.ssh` sind nicht lesbar (Anleitung, Abschnitt 12).
+
 ## 0.3.2 – 2026-12-24
 
 - Sicherheit:

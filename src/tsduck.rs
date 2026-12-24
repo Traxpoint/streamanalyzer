@@ -20,6 +20,15 @@ pub fn tsp_binary() -> String {
     std::env::var("SA_TSP").unwrap_or_else(|_| "tsp".into())
 }
 
+/// Ordner, in dem `tsp` liegt (für die Freigabe in `sandbox`)
+pub fn program_dir() -> Option<std::path::PathBuf> {
+    let bin = tsp_binary();
+    if bin.contains('/') {
+        return std::path::Path::new(&bin).parent().map(Into::into);
+    }
+    std::env::split_paths(&std::env::var_os("PATH")?).find(|d| d.join(&bin).is_file())
+}
+
 /// Ist TSDuck installiert? (Ergebnis wird einmal ermittelt)
 pub fn available() -> bool {
     static AVAIL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

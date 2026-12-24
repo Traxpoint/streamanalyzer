@@ -7,7 +7,7 @@ on:
   release:
     types: [published]
   pull_request:
-    paths: ["debian/**", "packaging/debian/**", "src/native.rs", ".github/workflows/packages.yml"]
+    paths: ["debian/**", "packaging/debian/**", "packaging/linux/**", "src/native.rs", "src/sandbox.rs", ".github/workflows/packages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates curl build-essential devscripts \
-            debhelper lintian rustup clang libclang-dev pkgconf \
+            debhelper lintian appstream desktop-file-utils rustup clang libclang-dev pkgconf \
             libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev
           rustup default stable
       # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
@@ -68,6 +68,13 @@ jobs:
           stream-analyzer --version
           test -f /usr/lib/mozilla/native-messaging-hosts/de.traxpoint.streamanalyzer.json
           test ! -e /etc/chromium/native-messaging-hosts/de.traxpoint.streamanalyzer.json
+          # Autor, Lizenz und Paketname, wie Softwareverwaltungen sie lesen
+          appstreamcli validate --no-net /usr/share/metainfo/de.traxpoint.streamanalyzer.metainfo.xml
+          desktop-file-validate /usr/share/applications/de.traxpoint.streamanalyzer.desktop
+          appstreamcli dump de.traxpoint.streamanalyzer | tee component.xml
+          grep '<pkgname>stream-analyzer</pkgname>' component.xml
+          grep '<name>Traxpoint</name>' component.xml
+          grep '<project_license>GPL-3.0-or-later</project_license>' component.xml
           # vom Browser gestartet: Status abfragen (4 Byte Länge + JSON)
           printf '\x10\x00\x00\x00{"cmd":"status"}' | stream-analyzer \
             /usr/lib/mozilla/native-messaging-hosts/de.traxpoint.streamanalyzer.json streamanalyzer@traxpoint.de |

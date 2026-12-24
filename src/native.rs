@@ -175,6 +175,10 @@ fn status(listen: SocketAddr) -> Value {
     })
 }
 
+pub fn running(listen: SocketAddr) -> bool {
+    status(listen)["running"] == json!(true)
+}
+
 fn start(listen: SocketAddr) -> Result<Value> {
     if status(listen)["running"] == json!(true) {
         return Ok(status(listen));

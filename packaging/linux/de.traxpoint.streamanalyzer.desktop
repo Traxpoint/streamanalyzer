@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=StreamAnalyzer
+GenericName=Multiview Player
+GenericName[de]=Multiview-Player
+Comment=Watch and check up to six live video streams in the browser
+Comment[de]=Bis zu sechs Live-Videoströme im Browser ansehen und prüfen
+Exec=stream-analyzer helper --open
+Icon=de.traxpoint.streamanalyzer
+Terminal=false
+Categories=AudioVideo;Video;Player;
+Keywords=stream;multiview;SRT;RTP;RTSP;HLS;multicast;MPEG-TS;

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- Autor, Lizenz und Beschreibung für Discover, GNOME Software u. a. (AppStream).
+     pkgname ist nötig: Discover übergeht Einträge ohne Paketnamen. -->
+<component type="desktop-application">
+  <id>de.traxpoint.streamanalyzer</id>
+  <pkgname>stream-analyzer</pkgname>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>StreamAnalyzer</name>
+  <summary>Multiview player and stream analyser for AV-over-IP</summary>
+  <summary xml:lang="de">Multiview-Player und Stream-Analyse für AV-over-IP</summary>
+  <developer id="de.traxpoint">
+    <name>Traxpoint</name>
+  </developer>
+  <description>
+    <p>StreamAnalyzer shows up to six live video streams (SRT, RTP, UDP multicast, RTSP, HLS) side by side in the web browser and checks them continuously for faults such as stalls, corrupt packets, black or frozen pictures, silence and bitrate drops.</p>
+    <p xml:lang="de">StreamAnalyzer zeigt bis zu sechs Live-Videoströme (SRT, RTP, UDP-Multicast, RTSP, HLS) nebeneinander im Browser und prüft sie laufend auf Fehler wie Aussetzer, beschädigte Pakete, Schwarz- und Standbilder, Stille und Bitrateneinbrüche.</p>
+    <p>The program runs with the rights of the signed-in user, without a system service. It limits its own file access: it writes only to its configuration folder and cannot read hidden folders such as SSH keys or browser profiles.</p>
+    <p xml:lang="de">Das Programm läuft mit den Rechten des angemeldeten Benutzers, ohne Systemdienst. Es begrenzt seinen Dateizugriff selbst: Es schreibt nur in seinen Konfigurationsordner und liest keine versteckten Ordner wie SSH-Schlüssel oder Browserprofile.</p>
+  </description>
+  <launchable type="desktop-id">de.traxpoint.streamanalyzer.desktop</launchable>
+  <icon type="stock">de.traxpoint.streamanalyzer</icon>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Player</category>
+  </categories>
+  <url type="homepage">https://github.com/Traxpoint/streamanalyzer</url>
+  <url type="bugtracker">https://github.com/Traxpoint/streamanalyzer/issues</url>
+  <url type="vcs-browser">https://github.com/Traxpoint/streamanalyzer</url>
+  <provides>
+    <binary>stream-analyzer</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

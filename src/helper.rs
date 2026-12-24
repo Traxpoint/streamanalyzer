@@ -461,10 +461,30 @@ pub fn config_dir() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("."))
 }
 
+/// Adresse belegen, bevor die Laufzeit startet (siehe `sandbox`)
+pub fn bind(listen: SocketAddr) -> anyhow::Result<std::net::TcpListener> {
+    let l = std::net::TcpListener::bind(listen)
+        .map_err(|e| anyhow::anyhow!("{listen} ist nicht verfügbar: {e}"))?;
+    l.set_nonblocking(true)?;
+    Ok(l)
+}
+
+fn page_url(listen: SocketAddr) -> String {
+    if listen.ip().is_loopback() {
+        format!("http://127.0.0.1:{}/", listen.port())
+    } else {
+        format!("http://{listen}/")
+    }
+}
+
+pub fn open_page(listen: SocketAddr) {
+    open_url(&page_url(listen));
+}
+
 pub async fn run(
+    listener: std::net::TcpListener,
     listen: SocketAddr,
     extra_origins: Vec<String>,
-    open_browser: bool,
 ) -> anyhow::Result<()> {
     media::init();
     for o in &extra_origins {
@@ -514,19 +534,8 @@ pub async fn run(
         .route("/ws", get(ws))
         .layer(middleware::from_fn_with_state(st.clone(), guard))
         .with_state(st.clone());
-    let listener = tokio::net::TcpListener::bind(listen).await?;
-    let url = format!(
-        "http://{}/",
-        if listen.ip().is_loopback() {
-            format!("127.0.0.1:{}", listen.port())
-        } else {
-            listen.to_string()
-        }
-    );
-    tracing::info!("Helfer bereit: {url}");
-    if open_browser {
-        open_url(&url);
-    }
+    let listener = tokio::net::TcpListener::from_std(listener)?;
+    tracing::info!("Helfer bereit: {}", page_url(listen));
     axum::serve(listener, app).await?;
     Ok(())
 }

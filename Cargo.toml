@@ -26,6 +26,8 @@ jpeg-encoder = "0.7"
 hmac = "0.13"
 sha2 = "0.11"
 getrandom = "0.4"
+# Selbstbeschränkung des Dateizugriffs (Linux-Kernel, ohne Root)
+landlock = "0.4.8"
 socket2 = { version = "0.5", features = ["all"] }
 # HTTPS für den Controller (wie AV Pilot: rustls mit ring, selbstsigniert per rcgen)
 axum-server = { version = "0.9", features = ["tls-rustls-ring"] }

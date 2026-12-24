@@ -66,8 +66,21 @@ TSDuck usage, path to
 .BR tsp ,
 PCR jitter threshold in microseconds.
 .TP
+.B SA_SANDBOX
+.B off
+lifts the limits on file access (see
+.BR "FILE ACCESS" ).
+.TP
 .B LISTEN, DATA_DIR, HELPER_URL, TLS_MODE, TLS_CERT, TLS_KEY
 Controller settings.
+.SH FILE ACCESS
+On kernels with Landlock (5.13 or later) the program limits itself. It writes
+only to its configuration or data directory. It reads system directories,
+mounted media and the visible files and directories in the home directory, but
+no hidden ones and no home directories of other users. Directories created
+directly in the home directory while the helper is running become readable after
+a restart of the helper. Network access is not limited, because sources can be
+anywhere.
 .SH FILES
 .TP
 .I ~/.config/stream\-analyzer/helper.json
