@@ -11,6 +11,9 @@ set -euo pipefail
 [ $# -eq 1 ] || { echo "Aufruf: $0 <ausgabeordner>" >&2; exit 2; }
 : "${WEB_EXT_API_KEY:?fehlt (JWT-Aussteller von addons.mozilla.org)}"
 : "${WEB_EXT_API_SECRET:?fehlt (JWT-Geheimnis von addons.mozilla.org)}"
+# Beim Kopieren in ein Secret rutscht leicht ein Zeilenumbruch mit; Mozilla meldet dann „Unknown JWT iss“
+WEB_EXT_API_KEY="${WEB_EXT_API_KEY//[[:space:]]/}"
+WEB_EXT_API_SECRET="${WEB_EXT_API_SECRET//[[:space:]]/}"
 export WEB_EXT_API_KEY WEB_EXT_API_SECRET
 WEB_EXT="web-ext@${WEB_EXT_VERSION:-10.10.0}"
 api="${AMO_BASE_URL:-https://addons.mozilla.org/api/v5/}"
