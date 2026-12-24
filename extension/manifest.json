@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "StreamAnalyzer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "__MSG_description__",
   "default_locale": "de",
   "permissions": [
@@ -13,8 +13,10 @@
   ],
   "optional_host_permissions": [
     "https://*/*",
-    "http://*/*"
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
+  "incognito": "not_allowed",
   "background": {
     "scripts": [
       "background.js"
@@ -41,10 +43,10 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "streamanalyzer@traxpoint.de",
-      "strict_min_version": "128.0",
+      "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [
-          "none"
+          "browsingActivity"
         ]
       }
     }

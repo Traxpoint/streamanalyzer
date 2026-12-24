@@ -61,9 +61,13 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `i18n.js` Deutsch + Englisch – neue Texte immer in beiden Sprachen. Symbole als eigene SVG (keine Emojis).
 
 ## Firefox-Erweiterung (extension/)
-- MV3 für Firefox ≥ 128 (`background.scripts`), Texte in `_locales/de|en`.
+- MV3 für Firefox ≥ 140 (`background.scripts`, eingebaute Datenabfrage), Texte in `_locales/de|en`.
+- Mozillas Richtlinien gelten (docs/ANLEITUNG.md 4.4): Seiten bekommen nur `ok`/`running`/Fehlercode (`forPage`), kein
+  nachgeladener oder verkleinerter Code, nur nötige Berechtigungen, `https` außer auf localhost. Gehen neue Daten an
+  den Helfer oder die Seite, `data_collection_permissions`, `dataHint`, Anleitung und `amo-metadata.json` anpassen.
 - `background.js` Native Messaging + Controller-Liste; Brückenskript `content.js` nur für zugelassene Origins
   (dynamisch registriert, Host-Muster ohne Port, Origin wird je Nachricht geprüft), Seiten nur `status`/`start`.
+- Test in echtem Firefox: `test/e2e-firefox.js` (geckodriver, ohne npm-Pakete), läuft in `tests.yml`.
 - `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst.
 - Pakete: `packaging/extension/build.sh` (firefox.zip).
 - Firefox-Signatur: `packaging/extension/sign-firefox.sh` (web-ext, AMO „unlisted“) über

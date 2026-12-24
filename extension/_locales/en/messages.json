@@ -3,7 +3,7 @@
   "message": "StreamAnalyzer Helper"
  },
  "description": {
-  "message": "Starts the StreamAnalyzer helper on this PC. Streams flow directly from the source to the PC, never via the controller."
+  "message": "Starts the StreamAnalyzer helper program on this PC. It only receives the addresses of the controllers you allow."
  },
  "helper": {
   "message": "Helper"
@@ -44,19 +44,16 @@
  "open": {
   "message": "Open"
  },
- "thisTab": {
-  "message": "Current tab"
- },
  "installHint": {
   "message": "The helper is not installed on this PC yet. Download the package for Debian or Ubuntu from the controller, install it and restart Firefox:"
  },
  "badOrigin": {
-  "message": "Invalid address. Expected e.g. https://align:8443"
+  "message": "Invalid address. https is required, e.g. https://align:8443"
  },
  "permDenied": {
   "message": "Without access to the page the controller cannot start the helper itself. The helper still allows it."
  },
- "hostVersion": {
-  "message": "Version"
+ "dataHint": {
+  "message": "“Allow” passes this address to the StreamAnalyzer helper on this PC and stores it there and in the extension. “Remove” deletes it again. Nothing else is transmitted."
  }
 }

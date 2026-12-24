@@ -56,6 +56,7 @@ case "$code" in
     echo "Reiche Version $version bei Mozilla ein …"
     npx --yes "$WEB_EXT" lint --source-dir "$work/src"
     npx --yes "$WEB_EXT" sign --no-input --no-config-discovery --channel unlisted \
+      --amo-metadata "$root/packaging/extension/amo-metadata.json" \
       --amo-base-url "$api" --source-dir "$work/src" --artifacts-dir "$work/signed"
     ;;
   *)

@@ -4,7 +4,7 @@ Diese Anleitung beschreibt die Einrichtung von Controller, Helfer und Firefox-Er
 **Ubuntu** sowie die Wiedergabe mit **VLC** auf allen anderen Systemen. Die Kurzfassung steht in der
 [Schnellanleitung](SCHNELLANLEITUNG.md).
 
-Stand: Version 0.3.0.
+Stand: Version 0.3.1.
 
 ## Inhalt
 
@@ -49,7 +49,7 @@ noch FFmpeg ausführen. Wo es kein Helfer-Paket gibt, übernimmt **VLC** Empfang
 
 | System | Wiedergabe | Analyse, Protokoll, 6 Fenster |
 |---|---|---|
-| Debian 13, Ubuntu/TUXEDO OS 24.04 (amd64) | Helfer (`.deb`) + Firefox ab 130 mit Erweiterung | ja |
+| Debian 13, Ubuntu/TUXEDO OS 24.04 (amd64) | Helfer (`.deb`) + Firefox ab 140 mit Erweiterung | ja |
 | wie oben, aber anderer Browser | Helfer von Hand starten (Abschnitt 9) oder VLC | mit Helfer |
 | Windows, macOS, andere Linux-Distributionen | VLC (Abschnitt 13) | nein |
 
@@ -61,12 +61,12 @@ noch FFmpeg ausführen. Wo es kein Helfer-Paket gibt, übernimmt **VLC** Empfang
 
 ```bash
 # Variante A: aus der .app-Datei (Release-Anhang)
-docker load -i stream-analyzer-0.3.0.app
+docker load -i stream-analyzer-0.3.1.app
 # Variante B: aus der GitHub-Container-Registry (bei privatem Repository vorher: docker login ghcr.io)
-docker pull ghcr.io/traxpoint/stream-analyzer:0.3.0 && docker tag ghcr.io/traxpoint/stream-analyzer:0.3.0 stream-analyzer:0.3.0
+docker pull ghcr.io/traxpoint/stream-analyzer:0.3.1 && docker tag ghcr.io/traxpoint/stream-analyzer:0.3.1 stream-analyzer:0.3.1
 
 docker run -d --restart unless-stopped --name stream-analyzer \
-  -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.0
+  -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.1
 ```
 
 * Aufruf: `https://<adresse>:8443`. Das Zertifikat ist selbstsigniert; die Warnung einmal bestätigen oder ein
@@ -95,11 +95,11 @@ Die Installationspakete stehen in den **Downloads** der Controller-Oberfläche u
 
 | System | Paket |
 |---|---|
-| Debian 13 „trixie“ | `stream-analyzer_0.3.0+deb13_amd64.deb` |
-| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.3.0+ubuntu24.04_amd64.deb` |
+| Debian 13 „trixie“ | `stream-analyzer_0.3.1+deb13_amd64.deb` |
+| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.3.1+ubuntu24.04_amd64.deb` |
 
 ```bash
-sudo apt install ./stream-analyzer_0.3.0+ubuntu24.04_amd64.deb
+sudo apt install ./stream-analyzer_0.3.1+ubuntu24.04_amd64.deb
 ```
 
 Das Paket folgt den Debian-Regeln: FFmpeg kommt aus den Paketquellen der Distribution, das Programm liegt in
@@ -122,8 +122,8 @@ Firefox für den aktuellen Benutzer ein).
 ## 4. Firefox-Erweiterung
 
 Die ZIP-Datei steht in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
-`stream-analyzer-extension-0.3.0-firefox.zip` (unsigniert, ID `streamanalyzer@traxpoint.de`). Die von Mozilla
-signierte `stream-analyzer-extension-0.3.0-firefox.xpi` gibt es nur im GitHub-Release.
+`stream-analyzer-extension-0.3.1-firefox.zip` (unsigniert, ID `streamanalyzer@traxpoint.de`). Die von Mozilla
+signierte `stream-analyzer-extension-0.3.1-firefox.xpi` gibt es nur im GitHub-Release.
 
 ### 4.1 Installieren
 
@@ -167,7 +167,28 @@ Danach: Controller-Seite neu laden → der Helfer startet von selbst, oben recht
 Im Popup lässt sich der Helfer jederzeit **starten** und **beenden**.
 
 Was die Controller-Seite darf: nur den Zustand abfragen und den Helfer starten. Zulassen, Entfernen und Beenden
-gehen nur über das Popup.
+gehen nur über das Popup. Controller müssen über `https://` laufen (Ausnahme: `localhost`); in privaten Fenstern ist die
+Erweiterung nicht aktiv.
+
+### 4.4 Datenschutz und Regeln von Mozilla
+
+**Welche Daten die Erweiterung verwendet**
+
+* **Adressen der zugelassenen Controller:** gespeichert in Firefox und an den StreamAnalyzer-Helfer auf demselben PC
+  übergeben (`helper.json`), damit er nur diese Seiten bedient. Das geschieht erst beim Klick auf **Zulassen**;
+  **Entfernen** löscht die Adresse an beiden Stellen. Firefox führt das bei der Installation als „Browser-Aktivitäten“.
+* **Zustand des Helfers:** Eine zugelassene Controller-Seite erfährt, dass die Erweiterung installiert ist (mit
+  Version) und ob der Helfer läuft. Adressen anderer Controller, Pfade und Fehlertexte erhält sie nicht.
+* Es gibt keine Statistik, keine Werbung und keine Übertragung an Traxpoint oder Dritte.
+
+**Berechtigungen:** `nativeMessaging` (Helfer starten und beenden), `storage` (Controller-Liste), `scripting` (Brücke auf
+zugelassenen Seiten), `activeTab` (Adresse des aktuellen Tabs vorschlagen); Zugriff auf eine Seite nur nach Nachfrage.
+
+**Für den Herausgeber:** Es gelten der
+[Vertrag](https://extensionworkshop.com/documentation/publish/firefox-add-on-distribution-agreement/) und die
+[Richtlinien](https://extensionworkshop.com/documentation/publish/add-on-policies/) von Mozilla. Den Vertrag muss der
+Inhaber des Mozilla-Kontos selbst annehmen. Er ist dort für Angaben, Rechte und Support verantwortlich. Die
+Prüfhinweise für Mozilla stehen in `packaging/extension/amo-metadata.json` und gehen beim Signieren mit.
 
 ---
 

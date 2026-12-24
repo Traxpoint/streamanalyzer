@@ -14,8 +14,8 @@ Die **Firefox-Erweiterung** startet den Helfer bei Bedarf von selbst.
 ## 1. Controller starten (einmal, Admin)
 
 ```bash
-docker load -i stream-analyzer-0.3.0.app        # oder: docker pull ghcr.io/traxpoint/stream-analyzer:0.3.0
-docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.0
+docker load -i stream-analyzer-0.3.1.app        # oder: docker pull ghcr.io/traxpoint/stream-analyzer:0.3.1
+docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.1
 ```
 
 `https://<controller>:8443` öffnen, Zertifikatswarnung bestätigen, mit **admin / password** anmelden und ein
@@ -26,7 +26,7 @@ eigenes Passwort vergeben (zweimal eingeben, das Augensymbol zeigt den Klartext)
 Paket aus den **Downloads** der Oberfläche laden:
 
 ```bash
-sudo apt install ./stream-analyzer_0.3.0+ubuntu24.04_amd64.deb     # Debian 13: +deb13
+sudo apt install ./stream-analyzer_0.3.1+ubuntu24.04_amd64.deb     # Debian 13: +deb13
 ```
 
 Danach Firefox **neu starten**.

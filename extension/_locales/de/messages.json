@@ -3,7 +3,7 @@
   "message": "StreamAnalyzer Helfer"
  },
  "description": {
-  "message": "Startet den StreamAnalyzer-Helfer auf diesem PC. Die Ströme laufen direkt von der Quelle zum PC, nie über den Controller."
+  "message": "Startet das Programm StreamAnalyzer-Helfer auf diesem PC. Dazu erhält es nur die Adressen der Controller, die Sie zulassen."
  },
  "helper": {
   "message": "Helfer"
@@ -44,19 +44,16 @@
  "open": {
   "message": "Öffnen"
  },
- "thisTab": {
-  "message": "Aktueller Tab"
- },
  "installHint": {
   "message": "Der Helfer ist auf diesem PC noch nicht installiert. Paket für Debian oder Ubuntu vom Controller laden, installieren und Firefox neu starten:"
  },
  "badOrigin": {
-  "message": "Ungültige Adresse. Erwartet z. B. https://align:8443"
+  "message": "Ungültige Adresse. Erwartet wird https, z. B. https://align:8443"
  },
  "permDenied": {
   "message": "Ohne Zugriff auf die Seite kann der Controller den Helfer nicht selbst starten. Die Zulassung im Helfer gilt trotzdem."
  },
- "hostVersion": {
-  "message": "Version"
+ "dataHint": {
+  "message": "„Zulassen“ gibt diese Adresse an den StreamAnalyzer-Helfer auf diesem PC weiter und speichert sie dort und in der Erweiterung. „Entfernen“ löscht sie wieder. Sonst wird nichts übertragen."
  }
 }

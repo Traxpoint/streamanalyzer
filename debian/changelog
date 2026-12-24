@@ -1,3 +1,10 @@
+stream-analyzer (0.3.1) unstable; urgency=medium
+
+  * Browser extension follows the Mozilla add-on policies: web pages only
+    learn whether the helper is running, Firefox 140 or later is required.
+
+ -- Traxpoint <6563734+Traxpoint@users.noreply.github.com>  Thu, 24 Dec 2026 09:00:00 +0100
+
 stream-analyzer (0.3.0) unstable; urgency=medium
 
   * Browser extension for Firefox only; the native messaging host for

@@ -12,6 +12,7 @@ async function refresh() {
   const s = await send({ cmd: "status" });
   const state = $("#state");
   $("#install").classList.toggle("hidden", s.installed !== false);
+  $("#add button").disabled = s.installed === false;
   if (s.installed === false) {
     state.textContent = t("notInstalled");
     state.className = "bad";
@@ -70,24 +71,26 @@ $("#stop").onclick = () => run("stop");
 $("#add").onsubmit = async ev => {
   ev.preventDefault();
   showErr("");
-  let origin;
-  try { origin = new URL($("#origin").value.trim()).origin; } catch (_) { showErr(t("badOrigin")); return; }
-  if (!/^https?:$/.test(new URL(origin).protocol)) { showErr(t("badOrigin")); return; }
-  // Zuerst im Helfer zulassen und speichern: in Firefox kann der Berechtigungsdialog das Popup schließen
-  const r = await send({ cmd: "allow", origin });
+  let u;
+  try { u = new URL($("#origin").value.trim()); } catch (_) { showErr(t("badOrigin")); return; }
+  const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) { showErr(t("badOrigin")); return; }
+  // Firefox erlaubt die Nachfrage nur unmittelbar im Klick, also vor jedem await. Der Dialog kann das Popup
+  // schließen – deshalb die Adresse gleich danach übergeben, ohne auf die Antwort zu warten.
+  const origins = [u.protocol + "//" + u.hostname + "/*"];
+  const asked = chrome.permissions.request({ origins }).catch(() => false);
+  const r = await send({ cmd: "allow", origin: u.origin });
   if (!r.ok) { showErr(r.error === "bad_origin" ? t("badOrigin") : r.error); return; }
   $("#origin").value = "";
   refresh();
-  const u = new URL(origin);
-  const granted = await chrome.permissions.request({ origins: [u.protocol + "//" + u.hostname + "/*"] }).catch(() => false);
-  if (!granted) showErr(t("permDenied"));
+  if (!await asked) showErr(t("permDenied"));
 };
 
 // Adresse des aktuellen Tabs vorschlagen
 chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
   try {
     const u = new URL(tab.url);
-    if (u.protocol === "https:" || u.protocol === "http:") $("#origin").value = u.origin;
+    if (u.protocol === "https:") $("#origin").value = u.origin;
   } catch (_) { /* kein Tab */ }
 });
 

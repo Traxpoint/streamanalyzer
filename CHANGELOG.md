@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1 – 2026-12-24
+
+- Firefox-Erweiterung an die Richtlinien und den Vertrag von Mozilla angepasst:
+  * Die Controller-Seite erfährt nur noch, ob der Helfer läuft. Bisher gingen auch die Adressen anderer Controller,
+    Versionen und Fehlertexte mit Pfaden an die Seite. Andere Ports desselben Rechners sehen die Erweiterung nicht mehr.
+  * Firefox zeigt bei der Installation an, dass Controller-Adressen an den Helfer gehen; das Popup erklärt es
+    ebenfalls. Dafür ist Firefox 140 nötig.
+  * Controller nur noch über `https://` (Ausnahme: `localhost`), nicht in privaten Fenstern. „Entfernen“ gibt auch
+    den Zugriff auf die Seite zurück.
+  * Fehler behoben: Beim Zulassen fragte Firefox nicht nach dem Zugriff auf die Seite, der Controller konnte den
+    Helfer deshalb nicht selbst starten.
+  * Datenschutzhinweis in der Anleitung (4.4), Prüfhinweise für Mozilla in `packaging/extension/amo-metadata.json`.
+
 ## 0.3.0 – 2026-12-23
 
 - Pakete nur noch für Debian 13 und Ubuntu 24.04, Erweiterung nur noch für Firefox. Entfallen: MSI (Windows),

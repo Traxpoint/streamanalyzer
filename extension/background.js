@@ -3,6 +3,9 @@
 // Die Erweiterung empfängt keine Medien. Sie startet und beendet den Helfer über Native Messaging
 // und pflegt die Liste der zugelassenen Controller. Seiten zugelassener Controller bekommen ein
 // kleines Brückenskript (content.js), über das sie den Status abfragen und den Helfer starten können.
+//
+// Mozillas Richtlinien (docs/ANLEITUNG.md 4.4): An Webseiten geht nur, ob der Helfer läuft – keine Adressen anderer
+// Controller, Versionen oder Fehlertexte. An den Helfer geht nur die Adresse, die der Nutzer zulässt.
 
 const HOST = "de.traxpoint.streamanalyzer";
 const BRIDGE_ID = "sa-bridge";
@@ -28,7 +31,9 @@ function normOrigin(o) {
 function validOrigin(o) {
   try {
     const u = new URL(o);
-    return (u.protocol === "https:" || u.protocol === "http:") && u.origin.toLowerCase() === normOrigin(o)
+    // Unverschlüsselt nur auf diesem PC
+    const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+    return (u.protocol === "https:" || (u.protocol === "http:" && local)) && u.origin.toLowerCase() === normOrigin(o)
       && !u.username && !u.password;
   } catch (_) { return false; }
 }
@@ -50,7 +55,14 @@ async function setControllers(list) {
   await registerBridge();
 }
 
-async function registerBridge() {
+// Zulassen und Zugriffsfreigabe lösen das fast gleichzeitig aus: nacheinander ausführen
+let bridgeQueue = Promise.resolve();
+function registerBridge() {
+  bridgeQueue = bridgeQueue.then(updateBridge).catch(e => console.error("Brückenskript:", e));
+  return bridgeQueue;
+}
+
+async function updateBridge() {
   try {
     await chrome.scripting.unregisterContentScripts({ ids: [BRIDGE_ID] });
   } catch (_) { /* war nicht registriert */ }
@@ -81,8 +93,19 @@ async function allow(origin) {
 async function remove(origin) {
   origin = normOrigin(origin);
   const r = await native({ cmd: "remove", origin });
-  await setControllers((await controllers()).filter(o => o !== origin));
+  const rest = (await controllers()).filter(o => o !== origin);
+  await setControllers(rest);
+  // Zugriff auf die Seite zurückgeben, wenn kein anderer Port desselben Rechners mehr zugelassen ist
+  if (validOrigin(origin) && !rest.some(o => pattern(o) === pattern(origin))) {
+    await chrome.permissions.remove({ origins: [pattern(origin)] }).catch(() => false);
+  }
   return r;
+}
+
+// Antwort für eine Webseite: nur das Nötigste, nie die Antwort des Helfers selbst
+function forPage(r) {
+  if (r.ok) return { ok: true, running: r.running === true };
+  return { ok: false, error: r.installed === false ? "not_installed" : "helper_error" };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -94,7 +117,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (!(await controllers()).includes(origin) || !PAGE_CMDS.has(msg && msg.cmd)) {
         return { ok: false, error: "not_allowed" };
       }
-      return native({ cmd: msg.cmd });
+      return forPage(await native({ cmd: msg.cmd }));
     }
     switch (msg && msg.cmd) {
       case "status": return native({ cmd: "status" });
