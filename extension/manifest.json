@@ -2,8 +2,9 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "StreamAnalyzer",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "__MSG_description__",
+  "homepage_url": "https://github.com/Traxpoint/streamanalyzer",
   "default_locale": "de",
   "permissions": [
     "nativeMessaging",

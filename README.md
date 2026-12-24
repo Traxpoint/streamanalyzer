@@ -115,9 +115,9 @@ Nötig sind nur Docker (mit BuildKit), Git, ein amd64-Rechner und Internetzugang
 ```bash
 git clone https://github.com/Traxpoint/streamanalyzer
 cd streamanalyzer
-git checkout v0.3.1                      # gewünschtes Release; ohne diese Zeile: aktueller Stand
-docker build -t stream-analyzer:0.3.1 .
-docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.1
+git checkout v0.3.2                      # gewünschtes Release; ohne diese Zeile: aktueller Stand
+docker build -t stream-analyzer:0.3.2 .
+docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.2
 ```
 
 Rust, FFmpeg-Bibliotheken und beide Helfer-Pakete (`.deb`) holt und baut das `Dockerfile` selbst. Paketstände und
@@ -213,3 +213,7 @@ StreamAnalyzer steht unter der **GNU General Public License v3.0 oder später** 
 | [FFmpeg](https://ffmpeg.org) | LGPL-2.1+/GPL-2+ (je nach Build) | dynamisch gelinkt über [ffmpeg-next](https://github.com/zmwangx/rust-ffmpeg) (WTFPL) |
 | [TSDuck](https://tsduck.io) | BSD-2-Clause | optional, eigener Prozess (`tsp`) |
 | axum, tokio, serde, rustls, rcgen, … | MIT/Apache-2.0 | siehe `Cargo.lock` |
+
+## Hilfe und Kontakt
+
+Fragen, Fehler und Wünsche: <https://github.com/Traxpoint/streamanalyzer>

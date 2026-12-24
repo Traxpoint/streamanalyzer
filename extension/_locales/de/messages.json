@@ -55,5 +55,8 @@
  },
  "dataHint": {
   "message": "„Zulassen“ gibt diese Adresse an den StreamAnalyzer-Helfer auf diesem PC weiter und speichert sie dort und in der Erweiterung. „Entfernen“ löscht sie wieder. Sonst wird nichts übertragen."
+ },
+ "support": {
+  "message": "Hilfe und Kontakt"
  }
 }

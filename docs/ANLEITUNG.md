@@ -4,7 +4,7 @@ Diese Anleitung beschreibt die Einrichtung von Controller, Helfer und Firefox-Er
 **Ubuntu** sowie die Wiedergabe mit **VLC** auf allen anderen Systemen. Die Kurzfassung steht in der
 [Schnellanleitung](SCHNELLANLEITUNG.md).
 
-Stand: Version 0.3.1.
+Stand: Version 0.3.2.
 
 ## Inhalt
 
@@ -61,15 +61,15 @@ noch FFmpeg ausführen. Wo es kein Helfer-Paket gibt, übernimmt **VLC** Empfang
 
 ```bash
 # Variante A: aus der .app-Datei (Release-Anhang)
-docker load -i stream-analyzer-0.3.1.app
+docker load -i stream-analyzer-0.3.2.app
 # Variante B: aus der GitHub-Container-Registry
-docker pull ghcr.io/traxpoint/stream-analyzer:0.3.1 && docker tag ghcr.io/traxpoint/stream-analyzer:0.3.1 stream-analyzer:0.3.1
+docker pull ghcr.io/traxpoint/stream-analyzer:0.3.2 && docker tag ghcr.io/traxpoint/stream-analyzer:0.3.2 stream-analyzer:0.3.2
 # Variante C: aus dem Quelltext selbst bauen (amd64)
-git clone https://github.com/Traxpoint/streamanalyzer && cd streamanalyzer && git checkout v0.3.1
-docker build -t stream-analyzer:0.3.1 .
+git clone https://github.com/Traxpoint/streamanalyzer && cd streamanalyzer && git checkout v0.3.2
+docker build -t stream-analyzer:0.3.2 .
 
 docker run -d --restart unless-stopped --name stream-analyzer \
-  -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.1
+  -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.2
 ```
 
 * Aufruf: `https://<adresse>:8443`. Das Zertifikat ist selbstsigniert; die Warnung einmal bestätigen oder ein
@@ -98,11 +98,11 @@ Die Installationspakete stehen in den **Downloads** der Controller-Oberfläche u
 
 | System | Paket |
 |---|---|
-| Debian 13 „trixie“ | `stream-analyzer_0.3.1+deb13_amd64.deb` |
-| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.3.1+ubuntu24.04_amd64.deb` |
+| Debian 13 „trixie“ | `stream-analyzer_0.3.2+deb13_amd64.deb` |
+| Ubuntu 24.04, TUXEDO OS 24.04, Linux Mint 22 | `stream-analyzer_0.3.2+ubuntu24.04_amd64.deb` |
 
 ```bash
-sudo apt install ./stream-analyzer_0.3.1+ubuntu24.04_amd64.deb
+sudo apt install ./stream-analyzer_0.3.2+ubuntu24.04_amd64.deb
 ```
 
 Das Paket folgt den Debian-Regeln: FFmpeg kommt aus den Paketquellen der Distribution, das Programm liegt in
@@ -125,8 +125,8 @@ Firefox für den aktuellen Benutzer ein).
 ## 4. Firefox-Erweiterung
 
 Die ZIP-Datei steht in den **Downloads** der Controller-Oberfläche und im GitHub-Release:
-`stream-analyzer-extension-0.3.1-firefox.zip` (unsigniert, ID `streamanalyzer@traxpoint.de`). Die von Mozilla
-signierte `stream-analyzer-extension-0.3.1-firefox.xpi` gibt es nur im GitHub-Release.
+`stream-analyzer-extension-0.3.2-firefox.zip` (unsigniert, ID `streamanalyzer@traxpoint.de`). Die von Mozilla
+signierte `stream-analyzer-extension-0.3.2-firefox.xpi` gibt es nur im GitHub-Release.
 
 ### 4.1 Installieren
 
@@ -368,3 +368,9 @@ Millisekunden umgerechnet, FFmpeg-eigene Angaben fallen weg.
 * **Multicast mit mehreren Netzwerkkarten:** VLC nimmt die Karte, die das System für Multicast wählt. Kommt kein Bild,
   die andere Karte (z. B. WLAN) testweise abschalten.
 * Mit VLC gibt es keine Analyse, kein Protokoll und kein gemeinsames Raster – dafür ist der Helfer nötig.
+
+---
+
+## 14. Hilfe und Kontakt
+
+Fragen, Fehler und Wünsche: <https://github.com/Traxpoint/streamanalyzer>

@@ -123,7 +123,8 @@ Analyse, Protokoll und das Fensterraster gibt es nur mit dem Helfer.</p>`],
 <tr><td>Kein Ton</td><td>Ton des Fensters einschalten, Lautstärke prüfen; einmal in die Seite klicken (Browser erlauben Ton erst nach einer Bedienung).</td></tr>
 <tr><td>Klötzchen, Dekodierfehler</td><td>Protokoll ansehen: beschädigte Pakete oder CC-Fehler deuten auf Paketverlust im Netz.</td></tr>
 </table>
-<p>Ausführliche Anleitung: <code>docs/ANLEITUNG.md</code> im Repository bzw. im Paket.</p>`],
+<p>Ausführliche Anleitung: <code>docs/ANLEITUNG.md</code> im Repository bzw. im Paket.</p>
+<p>Hilfe und Kontakt: <a href="https://github.com/Traxpoint/streamanalyzer" target="_blank" rel="noopener noreferrer">github.com/Traxpoint/streamanalyzer</a></p>`],
     ],
     info: "Info", version: "Version", mode: "Betriebsart", modeController: "Controller", modeHelper: "Helfer (lokal)",
     helper: "Helfer", helperUrl: "Adresse des Helfers", browser: "Browser", webcodecs: "WebCodecs (GPU-Dekodierung)",
@@ -251,7 +252,8 @@ Analysis, log and the window grid need the helper.</p>`],
 <tr><td>No sound</td><td>Unmute the window, check the volume; click into the page once (browsers allow sound only after an interaction).</td></tr>
 <tr><td>Blocks, decode errors</td><td>Check the log: corrupt packets or CC errors point to packet loss in the network.</td></tr>
 </table>
-<p>Full guide: <code>docs/ANLEITUNG.md</code> in the repository and the helper package (German).</p>`],
+<p>Full guide: <code>docs/ANLEITUNG.md</code> in the repository and the helper package (German).</p>
+<p>Help and contact: <a href="https://github.com/Traxpoint/streamanalyzer" target="_blank" rel="noopener noreferrer">github.com/Traxpoint/streamanalyzer</a></p>`],
     ],
     info: "About", version: "Version", mode: "Mode", modeController: "Controller", modeHelper: "Helper (local)",
     helper: "Helper", helperUrl: "Helper address", browser: "Browser", webcodecs: "WebCodecs (GPU decoding)",

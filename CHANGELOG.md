@@ -1,7 +1,9 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.3.2 – 2026-12-24
 
+- Hilfe und Kontakt: https://github.com/Traxpoint/streamanalyzer steht in der Hilfe, im Popup der Erweiterung,
+  auf der Handbuchseite, in den Anleitungen und in den Angaben für Mozilla.
 - Anleitung zum Selberbauen des Docker-Images; das Image nennt Quelltext und Lizenz.
 - Prüfhinweise für Mozilla verweisen auf das öffentliche Repository.
 

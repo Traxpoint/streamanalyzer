@@ -55,5 +55,8 @@
  },
  "dataHint": {
   "message": "“Allow” passes this address to the StreamAnalyzer helper on this PC and stores it there and in the extension. “Remove” deletes it again. Nothing else is transmitted."
+ },
+ "support": {
+  "message": "Help and contact"
  }
 }
