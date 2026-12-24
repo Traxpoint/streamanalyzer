@@ -32,7 +32,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#v}"
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stream-analyzer"
-          docker build -t "$image:$tag" -t "$image:latest" .
+          docker build --pull -t "$image:$tag" -t "$image:latest" .
           docker push "$image:$tag"
           docker push "$image:latest"
           # Firefox-Erweiterung auch als Release-Datei anhängen (die .deb hängt packages.yml an)
