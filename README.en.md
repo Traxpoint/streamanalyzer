@@ -58,7 +58,7 @@ Sign in with `admin` / `password` and set your own password. Without `--allow-or
 
 ### Build the image yourself
 
-You need Docker (with BuildKit), Git 2.29 or later (the repository uses SHA-256), an amd64 machine and internet access:
+You need Docker (with BuildKit), Git, an amd64 machine and internet access:
 
 ```bash
 git clone https://github.com/Traxpoint/streamanalyzer

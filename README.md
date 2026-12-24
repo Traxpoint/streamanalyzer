@@ -110,7 +110,7 @@ Unter **Quellen** (Admins) die Adressen anlegen.
 
 #### Image selbst bauen
 
-Nötig sind nur Docker (mit BuildKit), Git ab 2.29 (das Repository nutzt SHA-256), ein amd64-Rechner und Internetzugang:
+Nötig sind nur Docker (mit BuildKit), Git, ein amd64-Rechner und Internetzugang:
 
 ```bash
 git clone https://github.com/Traxpoint/streamanalyzer

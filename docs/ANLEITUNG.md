@@ -64,7 +64,7 @@ noch FFmpeg ausführen. Wo es kein Helfer-Paket gibt, übernimmt **VLC** Empfang
 docker load -i stream-analyzer-0.3.1.app
 # Variante B: aus der GitHub-Container-Registry
 docker pull ghcr.io/traxpoint/stream-analyzer:0.3.1 && docker tag ghcr.io/traxpoint/stream-analyzer:0.3.1 stream-analyzer:0.3.1
-# Variante C: aus dem Quelltext selbst bauen (amd64, Git ab 2.29)
+# Variante C: aus dem Quelltext selbst bauen (amd64)
 git clone https://github.com/Traxpoint/streamanalyzer && cd streamanalyzer && git checkout v0.3.1
 docker build -t stream-analyzer:0.3.1 .
 
