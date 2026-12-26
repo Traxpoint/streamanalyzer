@@ -88,6 +88,8 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   `packaging/debian/build.sh`; auch das Dockerfile baut damit beide für die Downloads).
 - `packaging/linux/`: Menüeintrag und AppStream-Daten (Autor, Lizenz für Discover/GNOME Software). Beim Öffnen einer
   `.deb`-Datei zeigt Discover immer „Unbekannter Autor“, „Unbekannt“ und „Voller Zugriff“ (fest einprogrammiert).
+- `.github/workflows/container.yml` baut das Image bei jedem Release und dienstags das neueste Release erneut (frische
+  Debian-Pakete, Stand des Tags, gleiche Versionsnummer). Alte Images in GHCR nicht löschen: Pakete können auf ihren Digest zeigen.
 - `.github/workflows/packages.yml` baut und prüft beide Pakete (Installation, Native-Host-Aufruf) und hängt sie
   an das Release.
 

@@ -102,6 +102,11 @@ docker run -d --restart unless-stopped --name stream-analyzer \
   ghcr.io/traxpoint/stream-analyzer:latest
 ```
 
+Jede Woche baut derselbe Workflow das neueste Release noch einmal mit den aktuellen Sicherheitsupdates von Debian (vor
+allem FFmpeg), unter derselben Versionsnummer. Ein laufender Container bekommt sie erst nach `docker pull` und
+Neuanlegen, siehe [Anleitung 2.1](docs/ANLEITUNG.md#21-docker-host). Die `.app` am Release bleibt auf dem Stand des
+Veröffentlichungstags.
+
 `https://<controller>:8443` öffnen, mit **`admin` / `password`** anmelden und ein eigenes Passwort setzen.
 Unter **Quellen** (Admins) die Adressen anlegen.
 

@@ -80,12 +80,19 @@ docker run -d --restart unless-stopped --name stream-analyzer \
   `rtsp://encoder/stream`.
 * **Aktualisieren:** neues Image laden, Container mit `docker rm -f stream-analyzer` entfernen und mit demselben
   `docker run`-Befehl neu anlegen. Das Volume `sa-data` (Benutzer, Quellen, Layouts) bleibt erhalten.
+* **Sicherheitsupdates:** Das Image in der GitHub-Container-Registry wird jede Woche mit den aktuellen Paketen von Debian
+  (vor allem FFmpeg) neu gebaut, auch ohne neue Version und unter derselben Versionsnummer. Dafür Variante B wiederholen
+  und den Container wie beim Aktualisieren neu anlegen. Die `.app` am Release (Variante A) bleibt auf dem Stand des
+  Veröffentlichungstags; ein selbst gebautes Image erneuert `docker build --pull --no-cache -t stream-analyzer:0.3.3 .`
 
 ### 2.2 NETGEAR Align Controller
 
 Der Align Controller installiert nur Pakete aus dem **NETGEAR Align AppHub**. Die `.app` aus dem Release ist ein
 Docker-Image für Docker-Hosts; für den Align Controller ist `app.json` als Vorlage für das AppHub-Paket
 vorbereitet (siehe `HINWEIS-ALIGN-CONTROLLER.txt`).
+
+Das wöchentlich neu gebaute Image aus 2.1 kommt deshalb nicht von selbst auf den Align Controller. Sicherheitsupdates
+brauchen dort ein neues Paket im AppHub, das auf dem Controller installiert wird.
 
 ---
 

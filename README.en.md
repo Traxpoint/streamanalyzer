@@ -56,6 +56,16 @@ stream-analyzer helper --allow-origin https://<controller>:8443
 Sign in with `admin` / `password` and set your own password. Without `--allow-origin` the UI offers
 **“Allow this controller in the helper”**. Settings and security details: see the German [README](README.md).
 
+### Security updates for the image
+
+Every week the latest release is rebuilt with Debian's current security updates (FFmpeg above all) and published under
+the same version number. A running container only gets them once you pull and recreate it; the `sa-data` volume stays:
+
+```bash
+docker pull ghcr.io/traxpoint/stream-analyzer:latest
+docker rm -f stream-analyzer             # then repeat the docker run command from above
+```
+
 ### Build the image yourself
 
 You need Docker (with BuildKit), Git, an amd64 machine and internet access:
