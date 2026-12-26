@@ -1,3 +1,12 @@
+stream-analyzer (0.3.3) unstable; urgency=medium
+
+  * The controller page starts the installed helper in any browser through the
+    streamanalyzer: URL scheme and offers the installation if it is missing.
+  * AppStream metadata with author and license, icon and menu entry.
+  * The program limits its own file access with Landlock.
+
+ -- Traxpoint <6563734+Traxpoint@users.noreply.github.com>  Sat, 26 Dec 2026 14:10:00 +0100
+
 stream-analyzer (0.3.2) unstable; urgency=high
 
   * Security: allowed controllers can no longer open local files through the

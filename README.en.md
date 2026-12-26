@@ -63,8 +63,8 @@ You need Docker (with BuildKit), Git, an amd64 machine and internet access:
 ```bash
 git clone https://github.com/Traxpoint/streamanalyzer
 cd streamanalyzer
-git checkout v0.3.2                      # the release you want; omit for the current state
-docker build -t stream-analyzer:0.3.2 .
+git checkout v0.3.3                      # the release you want; omit for the current state
+docker build -t stream-analyzer:0.3.3 .
 ```
 
 The `Dockerfile` fetches Rust and the FFmpeg libraries and also builds both helper packages (`.deb`). Package and

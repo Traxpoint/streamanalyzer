@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.3.3 – 2026-12-26
 
 - Helfer startet leichter: Läuft er nicht, startet ihn die Controller-Seite auch ohne Erweiterung und in jedem Browser
   (**Helfer starten**, Adresse `streamanalyzer:start`). Der Browser fragt einmal nach, mit „immer erlauben“ startet der
