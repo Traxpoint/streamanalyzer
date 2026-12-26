@@ -1,50 +1,103 @@
 name: Container
 
-# Image nach GHCR (ghcr.io/<owner>/stream-analyzer) bei veröffentlichten Releases
+# Image nach GHCR (ghcr.io/<owner>/stream-analyzer), linux/amd64:
+# - bei veröffentlichten Releases
+# - jede Woche das neueste Release noch einmal, mit den aktuellen Sicherheitsupdates von Debian (vor allem FFmpeg).
+#   Gebaut wird der Stand des Releases, nie unveröffentlichte Änderungen aus main. :<version> und :latest zeigen
+#   danach auf das neue Image; das bisherige bleibt über seinen Digest abrufbar.
+# - von Hand, z. B. gleich nach einer wichtigen Sicherheitsmeldung (Actions → Container → Run workflow)
+# - bei Pull Requests, die diese Datei ändern: nur bauen und prüfen, nichts hochladen
 on:
   release:
     types: [published]
+  schedule:
+    - cron: "23 4 * * 2"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release, z. B. v0.3.3 (leer = neuestes)"
+        required: false
+        default: ""
+  pull_request:
+    paths: [".github/workflows/container.yml"]
 
 permissions:
   contents: write
   packages: write
 
+# Release und Neubau nacheinander, damit :latest nie auf den älteren Stand zurückfällt
+concurrency:
+  group: container-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+
 jobs:
   image:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      # actions/checkout kann keine SHA-256-Repositorys auschecken → selbst klonen
-      - name: Checkout
+      - name: Release bestimmen
         env:
-          TOKEN: ${{ github.token }}
+          WANTED: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          tag="${WANTED:-$latest}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.-]*$ ]] || { echo "::error::Kein Release-Tag: '$tag'"; exit 1; }
+          {
+            echo "TAG=$tag"
+            echo "VERSION=${tag#v}"
+            echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stream-analyzer"
+            echo "IS_LATEST=$([ "$tag" = "$latest" ] && echo true || echo false)"
+          } >> "$GITHUB_ENV"
+          echo "Release $tag (neuestes: $latest)"
+      - name: Checkout
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c http.extraheader="$auth" clone --no-checkout --filter=blob:none "https://github.com/$GITHUB_REPOSITORY" .
-          git -c http.extraheader="$auth" fetch --filter=blob:none origin "$GITHUB_SHA" 2>/dev/null || true
-          git -c http.extraheader="$auth" checkout --detach "$GITHUB_SHA"
+          git -c http.extraheader="$auth" checkout --detach "refs/tags/$TAG"
+      # --pull --no-cache: Basis-Image und Debian-Pakete immer frisch.
+      # Ohne Attestierung entsteht ein einzelnes amd64-Image statt eines Index, wie bei AV Pilot (Align AppHub).
+      - name: Bauen
+        run: |
+          docker build --pull --no-cache --platform linux/amd64 --provenance=false --sbom=false -t "$IMAGE:$VERSION" .
+      - name: Probestart
+        run: |
+          # 128 MiB ist der Standard des Align AppHub für Apps
+          docker run -d --name sa --memory 128m -p 8443:8443 "$IMAGE:$VERSION"
+          for i in $(seq 1 30); do curl -skf https://127.0.0.1:8443/healthz && break; sleep 1; done
+          curl -skf https://127.0.0.1:8443/api/config
+          for i in $(seq 1 45); do [ "$(docker inspect -f '{{.State.Health.Status}}' sa)" = healthy ] && break; sleep 2; done
+          docker inspect -f '{{.State.Health.Status}}' sa | grep -qx healthy || { docker logs sa; exit 1; }
+          docker cp sa:/opt/stream-analyzer/downloads ./downloads
+          ls downloads/*+deb13_amd64.deb downloads/*+ubuntu24.04_amd64.deb downloads/*-firefox.zip
+          docker rm -f sa
+          {
+            echo "### $IMAGE:$VERSION"
+            echo '```'
+            docker run --rm --entrypoint dpkg-query "$IMAGE:$VERSION" -W 'libav*' 'libsw*' 'libsrt*' 'libssl*'
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Bauen und hochladen
+      - name: Hochladen
+        if: github.event_name != 'pull_request'
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stream-analyzer"
-          docker build --pull -t "$image:$tag" -t "$image:latest" .
-          docker push "$image:$tag"
-          docker push "$image:latest"
-          # Firefox-Erweiterung auch als Release-Datei anhängen (die .deb hängt packages.yml an)
-          id=$(docker create "$image:$tag")
-          docker cp "$id:/opt/stream-analyzer/downloads" ./downloads
-          docker rm "$id"
-          if [ "${{ github.event_name }}" = "release" ]; then
-            gh release upload "$GITHUB_REF_NAME" downloads/*-firefox.zip* --clobber
-            # .app für Docker-Hosts ohne Registry (nutzt den Build-Cache von oben) und Anleitungen
-            ./build-app.sh
-            gh release upload "$GITHUB_REF_NAME" dist/*-app.zip dist/HINWEIS-ALIGN-CONTROLLER.txt dist/SHA256SUMS \
-              docs/ANLEITUNG.md docs/SCHNELLANLEITUNG.md --clobber
+          docker push "$IMAGE:$VERSION"
+          if [ "$IS_LATEST" = true ]; then
+            docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
           fi
-        env:
-          GH_TOKEN: ${{ github.token }}
+          docker image inspect "$IMAGE:$VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Dateien an das Release hängen
+        if: github.event_name == 'release'
+        run: |
+          # Firefox-Erweiterung auch als Release-Datei anhängen (die .deb hängt packages.yml an)
+          gh release upload "$TAG" downloads/*-firefox.zip* --clobber
+          # .app für Docker-Hosts ohne Registry (nutzt den Build-Cache von oben) und Anleitungen
+          ./build-app.sh
+          gh release upload "$TAG" dist/*-app.zip dist/HINWEIS-ALIGN-CONTROLLER.txt dist/SHA256SUMS \
+            docs/ANLEITUNG.md docs/SCHNELLANLEITUNG.md --clobber
