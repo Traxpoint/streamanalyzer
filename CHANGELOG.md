@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.3.4 – 2026-12-26
 
 - FFmpeg im Docker-Image bleibt das Paket aus Debian 13. Ein Neubau holt jetzt immer die aktuellen Sicherheitsupdates,
   auch wenn Docker ältere Schichten zwischengespeichert hat (`--no-cache-filter runtime`); die Tests prüfen das.
