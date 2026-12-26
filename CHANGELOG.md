@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht
+
+- FFmpeg im Docker-Image bleibt das Paket aus Debian 13. Ein Neubau holt jetzt immer die aktuellen Sicherheitsupdates,
+  auch wenn Docker ältere Schichten zwischengespeichert hat (`--no-cache-filter runtime`); die Tests prüfen das.
+- Entwicklung auf aktuelle Releases gehoben: Rust-Bibliotheken (u. a. socket2 0.6), Rust für Format- und Clippy-Prüfung,
+  GitHub Actions, Windows Server 2025 für die VLC-Tests.
+
 ## 0.3.3 – 2026-12-26
 
 - Helfer startet leichter: Läuft er nicht, startet ihn die Controller-Seite auch ohne Erweiterung und in jedem Browser

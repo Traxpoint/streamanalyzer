@@ -93,7 +93,8 @@ Jedes Release baut das Image (Workflow `container.yml`) und legt es unter `ghcr.
 selbst bauen: siehe [Image selbst bauen](#image-selbst-bauen). Ohne Registry: `./build-app.sh` erzeugt
 `dist/stream-analyzer-<version>.app` (gzip-komprimiertes `docker save`, wie bei AV Pilot) – auf dem Docker-Host
 `docker load -i stream-analyzer-<version>.app`. `./build-app.sh --prebuilt` nimmt das schon gebaute
-Release-Programm samt FFmpeg-Bibliotheken (Build-System Ubuntu 24.04) und braucht im Docker-Build keine Paketquellen.
+Release-Programm samt FFmpeg-Bibliotheken (Build-System Ubuntu 24.04) und braucht im Docker-Build keine Paketquellen
+(nur zum Testen: ohne die FFmpeg-Sicherheitsupdates von Debian).
 Die Beschreibung für den AppHub steht in `app.json`.
 
 ```bash
@@ -116,11 +117,12 @@ Nötig sind nur Docker (mit BuildKit), Git, ein amd64-Rechner und Internetzugang
 git clone https://github.com/Traxpoint/streamanalyzer
 cd streamanalyzer
 git checkout v0.3.3                      # gewünschtes Release; ohne diese Zeile: aktueller Stand
-docker build -t stream-analyzer:0.3.3 .
+docker build --pull --no-cache-filter runtime -t stream-analyzer:0.3.3 .
 docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.3
 ```
 
-Rust, FFmpeg-Bibliotheken und beide Helfer-Pakete (`.deb`) holt und baut das `Dockerfile` selbst. Paketstände und
+Rust, FFmpeg-Bibliotheken und beide Helfer-Pakete (`.deb`) holt und baut das `Dockerfile` selbst. FFmpeg im Image ist
+das Paket aus Debian 13. Derselbe Befehl holt bei jedem Neubau die aktuellen Sicherheitsupdates. Paketstände und
 Compiler sind nicht festgeschrieben, das Ergebnis ist deshalb nicht bitgleich mit dem veröffentlichten Image.
 
 ### Wiedergabe auf dem PC des Nutzers

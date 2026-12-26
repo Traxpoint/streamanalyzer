@@ -14,6 +14,10 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - Jedes Fenster hat eigene Bedienelemente und eigene Lautstärke.
 - Streams werden mit FFmpeg (und optional TSDuck) analysiert, Auffälligkeiten werden protokolliert.
 
+- **Aktuelle Releases** für Rust, Crates, Actions, Basis-Images und Testwerkzeuge, sofern nichts dagegen spricht. **Ausnahme FFmpeg:**
+  immer das Paket der Distribution (Image und Debian-Paket: Debian 13), nie selbst mitliefern, damit Sicherheitsupdates
+  über apt ankommen (2026-12-26).
+
 ## Aufbau (src/)
 - `main.rs` CLI: `helper`, `serve`, `healthcheck` (Docker-HEALTHCHECK, `health.rs`, nie per Shell), `native-host`, `native-install`, `probe`, `analyze`, `ts-check`.
 - `native.rs` Native Messaging für die Browser-Erweiterung (stdout nur Protokoll!): `status`, `start` (Helfer
@@ -98,7 +102,7 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `test/e2e-vlc.js [vlc]`: echte Ströme (UDP, RTP, SRT, RTSP, HLS) über die `.xspf` in VLC, zählt dekodierte Bilder. Linux in
   `tests.yml`, Windows und macOS in `vlc.yml`.
 - Browser-Ende-zu-Ende lokal mit Puppeteer + Chrome (UDP-Multicast per ffmpeg, Controller + Helfer).
-- CI: `.github/workflows/tests.yml` (fmt, clippy fest 1.97.0, Tests, E2E, Container-Probestart).
+- CI: `.github/workflows/tests.yml` (fmt, clippy mit aktuellem Rust, Tests, E2E, Container-Probestart).
 
 ## Offene Punkte
 - Autostart bei der Anmeldung, Tray.
