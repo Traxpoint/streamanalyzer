@@ -34,7 +34,7 @@ const protocols = (spawnSync("ffmpeg", ["-hide_banner", "-protocols"], { encodin
 const ts = path.join(work, "in.ts");
 const made = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25",
   "-f", "lavfi", "-i", "sine=frequency=1000:sample_rate=48000", "-t", "40", "-c:v", "libx264", "-preset", "ultrafast",
-  "-pix_fmt", "yuv420p", "-g", "25", "-c:a", "aac", "-f", "mpegts", ts], { encoding: "utf8" });
+  "-pix_fmt", "yuv420p", "-g", "25", "-c:a", "aac", "-f", "mpegts", ts], { encoding: "utf8", timeout: 60000 });
 if (made.status !== 0) throw new Error("ffmpeg: " + (made.stderr || made.error));
 fs.chmodSync(ts, 0o644);
 
@@ -56,7 +56,8 @@ function serveSrt(url) {
 }
 const srt = !protocols.includes("srt") && "ffmpeg ohne SRT";
 // Debian und Ubuntu liefern VLC ohne live555, also ohne RTSP. Die Pakete von videolan.org haben es.
-const modules = spawnSync(vlc, ["-I", "dummy", "--ignore-config", "--list"], { encoding: "utf8", env, ...drop, maxBuffer: 1e8 });
+const modules = spawnSync(vlc, ["-I", "dummy", "--ignore-config", "--list"], { encoding: "utf8", env, ...drop, maxBuffer: 1e8, timeout: 60000, killSignal: "SIGKILL" });
+if (modules.error) throw new Error("vlc --list: " + modules.error + "\n" + (modules.stderr || "").slice(-2000));
 const rtsp = !/live555/.test((modules.stdout || "") + (modules.stderr || "")) && "dieses VLC hat kein RTSP (live555)";
 
 const cases = [
