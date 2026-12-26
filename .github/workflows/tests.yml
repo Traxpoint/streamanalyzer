@@ -63,6 +63,8 @@ jobs:
         run: test/e2e-analyze.sh target/debug/stream-analyzer
       - name: Dateizugriff ist beschränkt (Landlock, mit Gegenprobe)
         run: test/e2e-sandbox.py target/debug/stream-analyzer
+      - name: Betrieb als App unter einem Unterpfad (Align Controller, Reverse-Proxy)
+        run: test/e2e-apphub.js target/debug/stream-analyzer
       - name: Wiedergabe mit VLC (echte Ströme über die .xspf-Datei der Oberfläche)
         run: |
           node --test test/vlc.test.js
@@ -100,4 +102,12 @@ jobs:
           docker exec sa stream-analyzer healthcheck
           for i in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' sa)" = healthy ] && break; sleep 2; done
           docker inspect -f '{{.State.Health.Status}}' sa | grep -qx healthy
+          docker rm -f sa
+      - name: Probestart als App (HTTP hinter dem Proxy, wenig Speicher, ohne Rechte)
+        run: |
+          docker run -d --name sa --memory 128m --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e APP_ID=1 -e APP_NAME=stream-analyzer -p 18080:8443 stream-analyzer:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18080/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:18080/apps/stream-analyzer/api/config
+          docker exec sa stream-analyzer healthcheck
           docker rm -f sa

@@ -16,12 +16,15 @@
   ],
   "environment": [
     { "name": "LISTEN", "default": "0.0.0.0:8443", "description": "Adresse und Port der Weboberfläche" },
-    { "name": "TLS_MODE", "default": "https", "description": "https = HTTPS (selbstsigniert oder TLS_CERT/TLS_KEY), off = nur HTTP (nur hinter einem TLS-Proxy)" },
+    { "name": "TLS_MODE", "default": "https", "description": "https = HTTPS (selbstsigniert oder TLS_CERT/TLS_KEY), off = nur HTTP (nur hinter einem TLS-Proxy). Mit APP_ID ist off der Standard" },
+    { "name": "BASE_PATH", "default": "", "description": "Pfad, unter dem ein Reverse-Proxy die Oberfläche ausliefert, z. B. /stream-analyzer (leer = /). Anfragen mit und ohne Präfix werden angenommen" },
     { "name": "TLS_CERT", "default": "", "description": "Pfad zu eigenem PEM-Zertifikat (leer = selbstsigniert in /data/tls/)" },
     { "name": "TLS_KEY", "default": "", "description": "Pfad zum PEM-Privatschlüssel zu TLS_CERT" },
     { "name": "DATA_DIR", "default": "/data", "description": "Datenverzeichnis" },
     { "name": "HELPER_URL", "default": "http://127.0.0.1:8765", "description": "Adresse des Helfers auf dem PC des Nutzers aus Sicht des Browsers" }
   ],
-  "healthcheck": { "command": ["/usr/local/bin/stream-analyzer", "--version"] },
+  "healthcheck": { "command": ["/usr/local/bin/stream-analyzer", "healthcheck"] },
+  "web": { "port": 8443, "path": "/", "scheme": "https", "websocket": false },
+  "health": { "liveness": "/health" },
   "user": "10001:10001"
 }

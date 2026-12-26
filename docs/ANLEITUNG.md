@@ -85,11 +85,18 @@ docker run -d --restart unless-stopped --name stream-analyzer \
   und den Container wie beim Aktualisieren neu anlegen. Die `.app` am Release (Variante A) bleibt auf dem Stand des
   Veröffentlichungstags; ein selbst gebautes Image erneuert `docker build --pull --no-cache -t stream-analyzer:0.3.3 .`
 
+**Hinter einem Reverse-Proxy:** Mit `-e TLS_MODE=off` übernimmt der Proxy HTTPS. Ein Unterpfad geht über
+`-e BASE_PATH=/stream-analyzer`, oder der Proxy teilt ihn per `X-Forwarded-Prefix` mit; ob er ihn beim Weiterreichen
+abschneidet, ist egal. Statusprüfung ohne Anmeldung: `/health`.
+
 ### 2.2 NETGEAR Align Controller
 
 Der Align Controller installiert nur Pakete aus dem **NETGEAR Align AppHub**. Die `.app` aus dem Release ist ein
-Docker-Image für Docker-Hosts; für den Align Controller ist `app.json` als Vorlage für das AppHub-Paket
-vorbereitet (siehe `HINWEIS-ALIGN-CONTROLLER.txt`).
+Docker-Image für Docker-Hosts und lässt sich dort nicht installieren. StreamAnalyzer ist im AppHub noch nicht verfügbar.
+
+Das Image ist für den Betrieb als App vorbereitet und erkennt ihn selbst: Der Controller übernimmt HTTPS, die Oberfläche
+liegt unter einem Unterpfad der Controller-Adresse. Einzustellen ist nichts. Im Helfer und in der Erweiterung wird wie sonst
+die Adresse des Controllers ohne Unterpfad zugelassen.
 
 Das wöchentlich neu gebaute Image aus 2.1 kommt deshalb nicht von selbst auf den Align Controller. Sicherheitsupdates
 brauchen dort ein neues Paket im AppHub, das auf dem Controller installiert wird.

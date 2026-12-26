@@ -5,6 +5,7 @@
 //! Quelle öffnet, abruft oder weiterleitet. Die Wiedergabe läuft im Browser des Nutzers
 //! über den Helfer auf dessen PC.
 
+use crate::apphub::{self, CookiePath};
 use crate::auth::{Auth, Who};
 use crate::sync::lk;
 use crate::{fsutil, web};
@@ -136,14 +137,18 @@ async fn guard(State(st): State<Arc<Ctrl>>, mut req: Request, next: Next) -> Res
         let origin = h.get(header::ORIGIN).and_then(|v| v.to_str().ok());
         if let Some(o) = origin {
             let o_host = o.split_once("://").map(|x| x.1).unwrap_or("");
-            if !o_host.eq_ignore_ascii_case(host) {
+            // Proxys ersetzen oft den Host. Sec-Fetch-Site setzt nur der Browser selbst, Skripte können es nicht.
+            let same_origin = h
+                .get("sec-fetch-site")
+                .is_some_and(|v| v.as_bytes() == b"same-origin");
+            if !same_origin && !o_host.eq_ignore_ascii_case(host) {
                 return err(StatusCode::FORBIDDEN, "bad_origin");
             }
         }
     }
     let public = matches!(
         path.as_str(),
-        "/api/auth/login" | "/api/auth/status" | "/api/config" | "/healthz"
+        "/api/auth/login" | "/api/auth/status" | "/api/config" | "/healthz" | "/health"
     ) || !path.starts_with("/api/") && !path.starts_with("/downloads");
     if !public {
         let who = token_from(req.headers()).and_then(|t| st.auth.who(&t));
@@ -183,7 +188,12 @@ struct LoginBody {
     password: String,
 }
 
-async fn login(State(st): State<Arc<Ctrl>>, Json(b): Json<LoginBody>) -> Response<Body> {
+async fn login(
+    State(st): State<Arc<Ctrl>>,
+    axum::Extension(path): axum::Extension<CookiePath>,
+    headers: HeaderMap,
+    Json(b): Json<LoginBody>,
+) -> Response<Body> {
     let Some(_slot) = st.kdf_slot().await else {
         return err(StatusCode::TOO_MANY_REQUESTS, "too_many_attempts");
     };
@@ -193,9 +203,15 @@ async fn login(State(st): State<Arc<Ctrl>>, Json(b): Json<LoginBody>) -> Respons
         Ok(Ok(token)) => {
             let who = st.auth.who(&token);
             let mut r = Json(serde_json::json!({"ok": true, "user": who})).into_response();
+            // Hinter einem HTTPS-Proxy zeigt nur der Origin des Browsers, dass die Seite verschlüsselt ist
+            let secure = st.secure_cookie
+                || headers
+                    .get(header::ORIGIN)
+                    .is_some_and(|o| o.as_bytes().starts_with(b"https://"));
             let cookie = format!(
-                "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict{}",
-                if st.secure_cookie { "; Secure" } else { "" }
+                "{COOKIE}={token}; Path={}; HttpOnly; SameSite=Strict{}",
+                path.0,
+                if secure { "; Secure" } else { "" }
             );
             if let Ok(v) = HeaderValue::from_str(&cookie) {
                 r.headers_mut().insert(header::SET_COOKIE, v);
@@ -207,15 +223,22 @@ async fn login(State(st): State<Arc<Ctrl>>, Json(b): Json<LoginBody>) -> Respons
     }
 }
 
-async fn logout(State(st): State<Arc<Ctrl>>, headers: HeaderMap) -> Response<Body> {
+async fn logout(
+    State(st): State<Arc<Ctrl>>,
+    axum::Extension(path): axum::Extension<CookiePath>,
+    headers: HeaderMap,
+) -> Response<Body> {
     if let Some(t) = token_from(&headers) {
         st.auth.logout(&t);
     }
     let mut r = Json(serde_json::json!({"ok": true})).into_response();
-    r.headers_mut().insert(
-        header::SET_COOKIE,
-        HeaderValue::from_static("sa_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"),
+    let cookie = format!(
+        "{COOKIE}=; Path={}; Max-Age=0; HttpOnly; SameSite=Strict",
+        path.0
     );
+    if let Ok(v) = HeaderValue::from_str(&cookie) {
+        r.headers_mut().insert(header::SET_COOKIE, v);
+    }
     r
 }
 
@@ -468,7 +491,17 @@ async fn get_events(
     }))
 }
 
-pub fn router(st: Arc<Ctrl>) -> Router {
+/// `base`: Pfad, unter dem ein Proxy die Oberfläche ausliefert (siehe `apphub`)
+pub fn router(st: Arc<Ctrl>, base: Option<String>) -> Router {
+    // Der Präfix muss vor dem Routing weg, deshalb liegt die Schicht um einen eigenen Router
+    Router::new()
+        .fallback_service(routes(st))
+        .layer(middleware::from_fn(move |req, next| {
+            apphub::strip_prefix(base.clone(), req, next)
+        }))
+}
+
+fn routes(st: Arc<Ctrl>) -> Router {
     Router::new()
         .route(
             "/",
@@ -476,6 +509,10 @@ pub fn router(st: Arc<Ctrl>) -> Router {
         )
         .route("/static/{*path}", get(web::static_file))
         .route("/healthz", get(|| async { "ok" }))
+        .route(
+            "/health",
+            get(|| async { Json(serde_json::json!({"status": "ok"})) }),
+        )
         .route("/api/config", get(config))
         .route(
             "/api/auth/login",
@@ -519,7 +556,11 @@ pub async fn run(o: ServeOpts) -> anyhow::Result<()> {
         secure_cookie: o.tls,
         kdf: Semaphore::new(KDF_PARALLEL),
     });
-    let app = router(st);
+    let base = apphub::base_path();
+    if let Some(b) = &base {
+        tracing::info!("Pfad der Oberfläche: {b}/");
+    }
+    let app = router(st, base);
     if o.tls {
         let (cert, key) =
             crate::tls::material(&o.data_dir, o.tls_cert.as_deref(), o.tls_key.as_deref())?;
@@ -529,7 +570,11 @@ pub async fn run(o: ServeOpts) -> anyhow::Result<()> {
             .serve(app.into_make_service())
             .await?;
     } else {
-        tracing::warn!("TLS aus: Anmeldedaten gehen unverschlüsselt über das Netz");
+        if apphub::is_app() {
+            tracing::info!("App auf dem Align Controller: HTTPS übernimmt der Controller");
+        } else {
+            tracing::warn!("TLS aus: Anmeldedaten gehen unverschlüsselt über das Netz");
+        }
         tracing::info!("Controller bereit: http://{}/", o.listen);
         let listener = tokio::net::TcpListener::bind(o.listen).await?;
         axum::serve(listener, app).await?;

@@ -94,7 +94,7 @@ selbst bauen: siehe [Image selbst bauen](#image-selbst-bauen). Ohne Registry: `.
 `dist/stream-analyzer-<version>.app` (gzip-komprimiertes `docker save`, wie bei AV Pilot) – auf dem Docker-Host
 `docker load -i stream-analyzer-<version>.app`. `./build-app.sh --prebuilt` nimmt das schon gebaute
 Release-Programm samt FFmpeg-Bibliotheken (Build-System Ubuntu 24.04) und braucht im Docker-Build keine Paketquellen.
-Die Beschreibung für den AppHub steht in `app.json`.
+`app.json` beschreibt Port, Volume und Umgebungsvariablen.
 
 ```bash
 docker run -d --restart unless-stopped --name stream-analyzer \
@@ -111,7 +111,7 @@ Veröffentlichungstags.
 Unter **Quellen** (Admins) die Adressen anlegen.
 
 > Wie bei AV Pilot gilt: Auf dem NETGEAR Align Controller lassen sich Apps nur über den **NETGEAR Align AppHub**
-> installieren. Das Image hier ist für Docker-Hosts; für den Align Controller wird ein AppHub-Paket benötigt.
+> installieren. StreamAnalyzer ist dafür vorbereitet, dort aber noch nicht verfügbar. Das Image hier ist für Docker-Hosts.
 
 #### Image selbst bauen
 
@@ -178,7 +178,8 @@ für den „Zugriff auf lokale Netzwerkgeräte“ – das ist die Verbindung zum
 |---|---|---|---|
 | `LISTEN` | Controller | `0.0.0.0:8443` | Adresse/Port |
 | `DATA_DIR` | Controller | `./data` (Image: `/data`) | Benutzer, Quellen, Layouts, Ereignisse, TLS |
-| `TLS_MODE` | Controller | `https` | `off` nur hinter einem TLS-Proxy |
+| `TLS_MODE` | Controller | `https` | `off` nur hinter einem TLS-Proxy (Standard als App auf dem Align Controller) |
+| `BASE_PATH` | Controller | | Unterpfad hinter einem Reverse-Proxy, z. B. `/stream-analyzer` |
 | `TLS_CERT`, `TLS_KEY` | Controller | – | eigenes Zertifikat (PEM), sonst selbstsigniert |
 | `HELPER_URL` | Controller | `http://127.0.0.1:8765` | Adresse des Helfers aus Sicht des Browsers |
 | `SA_LISTEN` | Helfer | `127.0.0.1:8765` | nur ändern, wenn nötig |

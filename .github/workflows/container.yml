@@ -91,7 +91,15 @@ jobs:
             docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
             docker push "$IMAGE:latest"
           fi
-          docker image inspect "$IMAGE:$VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | tee -a "$GITHUB_STEP_SUMMARY"
+          digest="$(docker image inspect "$IMAGE:$VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^$IMAGE@" | head -1 | cut -d@ -f2)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Kein gültiger Digest: '$digest'"; exit 1; }
+          # Der Digest muss das Image selbst bezeichnen, keinen Index
+          docker buildx imagetools inspect --raw "$IMAGE@$digest" | jq -e 'has("config")' > /dev/null
+          file="stream-analyzer-$VERSION-image.txt"
+          printf 'image=%s:%s\ndigest=%s\nreference=%s:%s@%s\narchitecture=linux/amd64\nbuilt=%s\n' \
+            "$IMAGE" "$VERSION" "$digest" "$IMAGE" "$VERSION" "$digest" "$(date -u +%F)" | tee "$file" | tee -a "$GITHUB_STEP_SUMMARY"
+          # auch beim wöchentlichen Neubau, damit die Datei immer das aktuelle Image nennt
+          gh release upload "$TAG" "$file" --clobber
       - name: Dateien an das Release hängen
         if: github.event_name == 'release'
         run: |

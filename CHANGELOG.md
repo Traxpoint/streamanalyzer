@@ -1,5 +1,14 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Vorbereitet für den Betrieb als App auf dem NETGEAR Align Controller: Die Oberfläche läuft auch unter einem Unterpfad
+  (automatisch, per `BASE_PATH` oder `X-Forwarded-Prefix`), HTTPS übernimmt dort der Controller, `/health` dient als
+  Statusprüfung. Im NETGEAR Align AppHub ist StreamAnalyzer noch nicht verfügbar.
+- Hinter einem HTTPS-Proxy ist das Anmelde-Cookie jetzt als `Secure` markiert, und die Anmeldung klappt auch, wenn der
+  Proxy den Host-Header ersetzt.
+- Jedes Release nennt in `stream-analyzer-<version>-image.txt` das Container-Image mit seinem sha256-Digest.
+
 ## 0.3.3 – 2026-12-26
 
 - Helfer startet leichter: Läuft er nicht, startet ihn die Controller-Seite auch ohne Erweiterung und in jedem Browser

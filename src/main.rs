@@ -8,6 +8,7 @@
 
 mod alertlog;
 mod analysis;
+mod apphub;
 mod auth;
 mod controller;
 mod fsutil;
@@ -61,8 +62,8 @@ enum Cmd {
         /// Adresse des Helfers aus Sicht des Browsers
         #[arg(long, env = "HELPER_URL", default_value = "http://127.0.0.1:8765")]
         helper_url: String,
-        /// https (Standard) oder off
-        #[arg(long, env = "TLS_MODE", default_value = "https")]
+        /// https oder off (Standard als App auf dem Align Controller, der HTTPS selbst übernimmt)
+        #[arg(long, env = "TLS_MODE", default_value = apphub::default_tls_mode())]
         tls_mode: String,
         #[arg(long, env = "TLS_CERT")]
         tls_cert: Option<PathBuf>,
@@ -73,7 +74,7 @@ enum Cmd {
     Healthcheck {
         #[arg(long, env = "LISTEN", default_value = "0.0.0.0:8443")]
         listen: SocketAddr,
-        #[arg(long, env = "TLS_MODE", default_value = "https")]
+        #[arg(long, env = "TLS_MODE", default_value = apphub::default_tls_mode())]
         tls_mode: String,
     },
     /// Native-Messaging-Host für die Browser-Erweiterung (wird vom Browser gestartet)
@@ -169,6 +170,7 @@ fn main() -> Result<()> {
         } => {
             let tls = tls_mode != "off";
             std::fs::create_dir_all(&data_dir)?;
+            apphub::write_info();
             sandbox::restrict(sandbox::Paths {
                 write: vec![data_dir.clone()],
                 read: [&tls_cert, &tls_key]

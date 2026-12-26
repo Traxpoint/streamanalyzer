@@ -38,7 +38,8 @@ COPY --from=debian /out/ /opt/stream-analyzer/downloads/
 LABEL org.opencontainers.image.source="https://github.com/Traxpoint/streamanalyzer" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 USER 10001
-ENV DATA_DIR=/data LISTEN=0.0.0.0:8443 TLS_MODE=https
+# TLS_MODE hier nicht setzen: Der Standard hängt davon ab, ob das Image als App auf dem Align Controller läuft
+ENV DATA_DIR=/data LISTEN=0.0.0.0:8443
 VOLUME /data
 EXPOSE 8443
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 CMD ["/usr/local/bin/stream-analyzer", "healthcheck"]

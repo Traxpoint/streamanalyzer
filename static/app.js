@@ -40,7 +40,8 @@ const App = {
 // ---------- Hilfsfunktionen ----------
 async function api(path, opts) {
   opts = opts || {};
-  const r = await fetch(path, {
+  // relativ, weil die Seite hinter einem Proxy unter einem Unterpfad liegen kann
+  const r = await fetch("." + path, {
     method: opts.method || "GET",
     headers: opts.body !== undefined ? { "content-type": "application/json" } : {},
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -388,7 +389,7 @@ async function installBox() {
   const files = (await api("/api/downloads").catch(() => [])).map(f => f.name);
   const link = (name, cls, text) => {
     const a = el("a", cls, text || name);
-    a.href = "/downloads/" + encodeURIComponent(name);
+    a.href = "./downloads/" + encodeURIComponent(name);
     return a;
   };
   const pkgs = PACKAGES.map(p => ({ ...p, file: files.find(f => f.endsWith(p.suffix)) })).filter(p => p.file);

@@ -43,6 +43,9 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   keine Dateipfade), Layout je Benutzer, `/api/events` (zentrales Protokoll, Metadaten vom Browser),
   `/downloads` (`DATA_DIR/downloads`, `/opt/stream-analyzer/downloads`), CSP `connect-src` nur Helfer.
   Origin-Prüfung bei schreibenden Anfragen (HTTP/2: Host aus `:authority`).
+- `apphub.rs` Betrieb als App auf dem Align Controller und hinter Reverse-Proxys (wie `apphub.rs` in AV Pilot): Pfad-Präfix wird
+  vor dem Routing abgeschnitten, `APP_ID` ⇒ Standard `TLS_MODE=off` (deshalb `TLS_MODE` nie im Dockerfile setzen),
+  `align-app.json`. Die Oberfläche nutzt nur relative Adressen, neue `src`/`href`/`fetch` ebenso. `test/e2e-apphub.js` prüft es.
 - `auth.rs` PBKDF2-HMAC-SHA256 600k, Sitzungen gehasht, Leerlauf 8 h / max. 7 Tage, Login-Bremse.
 - `fsutil.rs` `atomic_write` (0600, fsync, rename, `.bak`), `load_json` (kaputte Datei → `*.defekt-<Zeit>`, nie still leer).
 - `sandbox.rs` beschränkt den Dateizugriff mit Landlock (Helfer, Controller, `probe`/`analyze`), vor der tokio-Laufzeit und
@@ -90,6 +93,7 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   `.deb`-Datei zeigt Discover immer „Unbekannter Autor“, „Unbekannt“ und „Voller Zugriff“ (fest einprogrammiert).
 - `.github/workflows/container.yml` baut das Image bei jedem Release und dienstags das neueste Release erneut (frische
   Debian-Pakete, Stand des Tags, gleiche Versionsnummer). Alte Images in GHCR nicht löschen: Pakete können auf ihren Digest zeigen.
+  Der Digest des aktuellen Images steht am Release in `stream-analyzer-<version>-image.txt`.
 - `.github/workflows/packages.yml` baut und prüft beide Pakete (Installation, Native-Host-Aufruf) und hängt sie
   an das Release.
 
@@ -104,5 +108,5 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 
 ## Offene Punkte
 - Autostart bei der Anmeldung, Tray.
-- AppHub-Paket für den Align Controller.
+- Aufnahme in den AppHub (Schritte bei NETGEAR) und Test auf einem echten Align Controller.
 - Weitere Prüfungen: EBU-R128-Lautheit, SRT-Statistiken (Verlust, RTT), TR 101 290 P2/P3 vollständig.
