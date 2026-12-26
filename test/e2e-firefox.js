@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Prüft die Erweiterung in echtem Firefox: Popup, Native Messaging, Zugriffsfreigabe und was eine Controller-Seite
-// erfahren darf (Mozillas Richtlinien, docs/ANLEITUNG.md 4.4). Ohne npm-Pakete, spricht direkt mit geckodriver.
+// erfahren darf (Mozillas Richtlinien, docs/ANLEITUNG.md 4.4). Dazu Start und Installation des Helfers über die
+// Controller-Seite, mit und ohne Erweiterung. Ohne npm-Pakete, spricht direkt mit geckodriver.
 //
 // Aufruf: test/e2e-firefox.js <stream-analyzer> [extension.zip]
 // Umgebung: GECKODRIVER, FIREFOX (Pfade, Standard: aus PATH), FIREFOX_LIBS (LD_LIBRARY_PATH für Firefox)
@@ -62,6 +63,10 @@ async function until(script, want, ms = 10000) {
 }
 const STATE = 'return document.querySelector("#state").className + ":" + document.querySelector("#stop").disabled';
 const LIST = 'return document.querySelectorAll("#list li button").length / 2';
+const KIND = 'return document.querySelector("#banner").dataset.kind || ""';
+const PACKAGE_LINKS = 'return [...document.querySelectorAll("#banner .install a.tb")].map(a => a.textContent).join()';
+// "ok" = verbunden, sonst die Art des Hinweisbands
+const PILL = 'return document.querySelector("#helper-state").classList.contains("ok") ? "ok" : document.querySelector("#banner").dataset.kind || ""';
 const BRIDGE = "return document.documentElement.dataset.saExtension || null";
 
 async function allow(origin) {
@@ -71,6 +76,35 @@ async function allow(origin) {
   await click("#add button");
   await sleep(800);
   return js('return document.querySelector("#err").textContent');
+}
+function nativeHost(msg) {
+  const m = Buffer.from(JSON.stringify(msg)), len = Buffer.alloc(4);
+  len.writeUInt32LE(m.length);
+  return spawnSync(bin, ["native-host"], { env, input: Buffer.concat([len, m]), timeout: 12000 });
+}
+// Menüdatei aus dem Paket für diesen Benutzer eintragen, mit dem Programm aus dem Test
+function registerScheme() {
+  const name = "de.traxpoint.streamanalyzer.url-handler.desktop";
+  const dir = path.join(home, ".local/share/applications");
+  fs.mkdirSync(dir, { recursive: true });
+  const text = fs.readFileSync(path.join(root, "packaging/linux", name), "utf8");
+  fs.writeFileSync(path.join(dir, name), text.replace("Exec=stream-analyzer ", `Exec=${bin} `));
+  const scheme = /^MimeType=(.*);$/m.exec(text)[1];
+  fs.writeFileSync(path.join(dir, "mimeinfo.cache"), `[MIME Cache]\n${scheme}=${name};\n`);
+}
+// Firefox fragt vor dem Öffnen von streamanalyzer: nach. „Immer erlauben“ ankreuzen und bestätigen.
+async function allowScheme() {
+  await wd("POST", "/moz/context", { context: "chrome" });
+  const done = await until(`const d = gBrowser.getTabDialogBox(gBrowser.selectedBrowser).getTabDialogManager()._dialogs[0];
+    const doc = d && d._frame.contentDocument, dlg = doc && doc.querySelector("dialog");
+    if (!dlg || !dlg.getButton("accept") || dlg.getButton("accept").disabled) return false;
+    const box = doc.querySelector("#remember");
+    if (!box) return doc.location.href;
+    if (!box.checked) box.click();
+    dlg.getButton("accept").click();
+    return true;`, true);
+  await wd("POST", "/moz/context", { context: "content" });
+  return done;
 }
 const page = cmd => jsAsync(`const [cmd, done] = arguments;
   addEventListener("message", e => { if (e.data && e.data.sa === "ext-res" && e.data.id === "t-" + cmd) done(e.data.result); });
@@ -154,13 +188,64 @@ const page = cmd => jsAsync(`const [cmd, done] = arguments;
   await go(A + "/");
   await sleep(1000);
   check("danach keine Brücke mehr", await js(BRIDGE) === null);
+
+  // ---------- Controller-Seite ohne Erweiterung ----------
+  const downloads = path.join(home, new URL(A).port, "downloads");
+  const deb = "stream-analyzer_9.9.9+ubuntu24.04_amd64.deb";
+  fs.mkdirSync(downloads, { recursive: true });
+  for (const f of [deb, "stream-analyzer_9.9.9+deb13_amd64.deb", "erweiterung.zip"]) fs.writeFileSync(path.join(downloads, f), "x");
+  v = await jsAsync(`const done = arguments[0];
+    const post = (u, b) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+    post("/api/auth/login", { username: "admin", password: "password" })
+      .then(() => post("/api/auth/password", { old: "password", new: "Test-Passwort-1" })).then(r => done(r.status));`);
+  check("Anmeldung am Controller", v === 200, v);
+  await go(A + "/");
+  v = await until(PACKAGE_LINKS, "Ubuntu 24.04,Debian 13");
+  check("Helfer fehlt: Installation wird angeboten", ["Ubuntu 24.04,Debian 13", "Debian 13,Ubuntu 24.04"].includes(v), v);
+  // Klick ohne Navigation auslösen, damit Firefox nichts herunterlädt
+  await js(`const a = [...document.querySelectorAll("#banner a.tb")].find(a => a.textContent.startsWith("Ubuntu"));
+    a.addEventListener("click", e => e.preventDefault()); a.click();`);
+  v = await js('return document.querySelector("#banner code").textContent');
+  check("Befehl passt zum gewählten Paket", v === `sudo apt install "$(xdg-user-dir DOWNLOAD)/${deb}"`, v);
+  await click("#banner button.primary"); // noch nicht installiert: kein Programm für die Adresse
+  v = await until('return !!document.querySelector("#banner span.err") && document.querySelector("#banner span.err").textContent !== ""', true, 20000);
+  check("Start ohne installierten Helfer: Seite bleibt und meldet es", v === true, v);
+  v = await js('return document.querySelector("#banner code") && document.querySelector("#banner code").textContent');
+  check("Anleitung bleibt bei der nächsten Prüfung stehen", (v || "").includes(deb), v);
+
+  registerScheme();
+  await click("#banner button.primary");
+  v = await allowScheme();
+  check("Firefox fragt nach, „immer erlauben“", v === true, v);
+  v = await until(PILL, "allow", 20000);
+  check("Knopf startet den Helfer ohne Erweiterung", v === "allow", v);
+  nativeHost({ cmd: "allow", origin: A });
+  check("zugelassen: Seite ist verbunden", await until(PILL, "ok", 15000) === "ok");
+  nativeHost({ cmd: "stop" });
+  await go(A + "/");
+  v = await until(PILL, "ok", 15000);
+  check("beim nächsten Laden startet der Helfer von selbst", v === "ok", v);
+  nativeHost({ cmd: "stop" });
+
+  // ---------- Erweiterung da, Helfer noch nicht installiert ----------
+  await goPopup();
+  err = await allow(A);
+  check("Controller erneut zugelassen", err === "", err);
+  const off = spawnSync(bin, ["native-install", "--uninstall"], { env, encoding: "utf8" });
+  if (off.status !== 0) throw new Error(off.stderr);
+  await goPopup();
+  v = await until('return document.querySelector("#install").classList.contains("hidden")', false);
+  check("Popup bietet die Installation an", v === false && await js('return !document.querySelector("#get").disabled'));
+  await go(A + "/");
+  v = await until(KIND, "ext-install");
+  check("Seite bietet die Installation an, obwohl die Erweiterung da ist", v === "ext-install" && await js(PACKAGE_LINKS) !== "", v);
+  if (spawnSync(bin, ["native-install"], { env }).status !== 0) throw new Error("native-install");
+  v = await until(PILL, "ok", 25000);
+  check("nach der Installation startet der Helfer von selbst", v === "ok", v);
+  nativeHost({ cmd: "stop" });
 })().catch(e => { failed++; console.error("FEHLER", e.message); }).finally(async () => {
   // Läuft der Helfer nach einem Fehler noch, über den Native-Host beenden
-  if (failed) {
-    const m = Buffer.from('{"cmd":"stop"}'), len = Buffer.alloc(4);
-    len.writeUInt32LE(m.length);
-    spawnSync(bin, ["native-host"], { env, input: Buffer.concat([len, m]), timeout: 8000 });
-  }
+  if (failed) nativeHost({ cmd: "stop" });
   if (session) await wd("DELETE", "").catch(() => {});
   for (const p of procs) p.kill();
   await sleep(500);

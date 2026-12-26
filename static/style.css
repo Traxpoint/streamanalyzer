@@ -32,6 +32,10 @@ code { background: #0f172a; padding: 2px 6px; border-radius: 4px; }
 
 .banner { padding: 10px 14px; background: #1e293b; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .banner a { color: var(--accent); margin-right: 8px; }
+.install { flex-basis: 100%; display: grid; gap: 8px; }
+.install .step { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.install a.tb { color: inherit; text-decoration: none; margin-right: 0; }
+.install code { user-select: all; overflow-wrap: anywhere; }
 
 .grid { flex: 1; display: grid; gap: 4px; padding: 4px; min-height: 0; }
 .grid.c1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }

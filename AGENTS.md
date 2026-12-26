@@ -19,6 +19,8 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `native.rs` Native Messaging für die Browser-Erweiterung (stdout nur Protokoll!): `status`, `start` (Helfer
   losgelöst starten), `stop` (`/api/shutdown` + `helper.token`), `allow`/`remove`/`origins` (`helper.json`).
   `native-install` schreibt Startskript + Host-Manifest für Firefox und entfernt alte Chrome/Edge-Manifeste (≤ 0.2.3).
+  `open-url streamanalyzer:start` startet den Helfer ohne Erweiterung (Menüdatei `…url-handler.desktop`). Jede Webseite
+  kann die Adresse aufrufen: keine Parameter annehmen.
 - `helper.rs` Helfer-Webserver (axum): nur 127.0.0.1, Host-Prüfung (DNS-Rebinding), Origin-Liste
   (`--allow-origin`, `SA_ALLOW_ORIGINS`, `helper.json` über `/pair`), `/ws` je Fenster (MAX_SESSIONS 6),
   `/api/hello` (für fremde Origins nur `allowed:false`), `/api/log*`. CORS + `Access-Control-Allow-Private-Network`.
@@ -70,7 +72,9 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - `background.js` Native Messaging + Controller-Liste; Brückenskript `content.js` nur für zugelassene Origins
   (dynamisch registriert, Host-Muster ohne Port, Origin wird je Nachricht geprüft), Seiten nur `status`/`start`.
 - Test in echtem Firefox: `test/e2e-firefox.js` (geckodriver, ohne npm-Pakete), läuft in `tests.yml`.
-- `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst.
+- `app.js` erkennt die Erweiterung an `data-sa-extension` und startet den Helfer einmal selbst, bei `not_installed` bei jeder
+  Prüfung erneut (startet so gleich nach der Installation). Ohne Erweiterung `startViaUrl`: von selbst nur, wenn der Helfer
+  in diesem Browser schon erreichbar war (`sa_helper_seen`), je Tab einmal. `showHelperBanner` baut nur bei neuem Zustand neu auf.
 - Pakete: `packaging/extension/build.sh` (firefox.zip).
 - Firefox-Signatur: `packaging/extension/sign-firefox.sh` (web-ext, AMO „unlisted“) über
   `.github/workflows/firefox-signing.yml`; Secrets `AMO_API_KEY`, `AMO_API_SECRET`. AMO nimmt jede Version nur
@@ -97,6 +101,6 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
 - CI: `.github/workflows/tests.yml` (fmt, clippy fest 1.97.0, Tests, E2E, Container-Probestart).
 
 ## Offene Punkte
-- Autostart/Tray.
+- Autostart bei der Anmeldung, Tray.
 - AppHub-Paket für den Align Controller.
 - Weitere Prüfungen: EBU-R128-Lautheit, SRT-Statistiken (Verlust, RTT), TR 101 290 P2/P3 vollständig.

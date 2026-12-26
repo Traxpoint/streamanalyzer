@@ -2,6 +2,12 @@
 
 ## Unveröffentlicht
 
+- Helfer startet leichter: Läuft er nicht, startet ihn die Controller-Seite auch ohne Erweiterung und in jedem Browser
+  (**Helfer starten**, Adresse `streamanalyzer:start`). Der Browser fragt einmal nach, mit „immer erlauben“ startet der
+  Helfer beim nächsten Öffnen der Seite von selbst.
+- Fehlt der Helfer, bietet die Seite die Installation an: Paket für Ubuntu 24.04 oder Debian 13 und der passende Befehl
+  zum Kopieren. Mit der Erweiterung startet er nach der Installation ohne weiteren Klick. Bisher zeigte die Seite dort
+  nur einen Startknopf, der nicht helfen konnte. Auch das Popup der Erweiterung führt jetzt zur Installation.
 - Debian/Ubuntu-Paket: Autor (Traxpoint), Lizenz (GPL-3.0-or-later), Beschreibung und Symbol stehen als AppStream-Daten
   im Paket; Discover und GNOME Software zeigen sie nach der Installation. Neu ist ein Eintrag im Anwendungsmenü, der den
   Helfer startet und seine Seite öffnet.

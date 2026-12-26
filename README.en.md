@@ -84,6 +84,9 @@ controller page then starts the helper by itself. It does not receive streams (b
 open UDP/SRT/RTSP or run FFmpeg), so the helper is still needed. The Debian/Ubuntu package sets up native messaging;
 install the signed extension (`streamanalyzer@traxpoint.de`) and allow the controller address in its popup.
 
+Without the extension, **Start helper** on the controller page starts the installed helper through the `streamanalyzer:`
+address (the browser asks once). If the helper is missing, the page shows the package and the install command.
+
 ## License
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). FFmpeg (LGPL/GPL) is linked dynamically via ffmpeg-next (WTFPL);

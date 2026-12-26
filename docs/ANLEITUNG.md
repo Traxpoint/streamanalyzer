@@ -50,7 +50,7 @@ noch FFmpeg ausführen. Wo es kein Helfer-Paket gibt, übernimmt **VLC** Empfang
 | System | Wiedergabe | Analyse, Protokoll, 6 Fenster |
 |---|---|---|
 | Debian 13, Ubuntu/TUXEDO OS 24.04 (amd64) | Helfer (`.deb`) + Firefox ab 140 mit Erweiterung | ja |
-| wie oben, aber anderer Browser | Helfer von Hand starten (Abschnitt 9) oder VLC | mit Helfer |
+| wie oben, ohne Erweiterung oder anderer Browser | **Helfer starten** auf der Controller-Seite (Abschnitt 9) oder VLC | mit Helfer |
 | Windows, macOS, andere Linux-Distributionen | VLC (Abschnitt 13) | nein |
 
 ---
@@ -109,6 +109,11 @@ Das Paket folgt den Debian-Regeln: FFmpeg kommt aus den Paketquellen der Distrib
 `/usr/bin/stream-analyzer`, die Handbuchseite unter `man stream-analyzer`, die Anleitungen unter
 `/usr/share/doc/stream-analyzer/`. Native Messaging ist systemweit für **Firefox** eingerichtet.
 Entfernen: `sudo apt remove stream-analyzer`.
+
+**Über die Controller-Seite:** Fehlt der Helfer, zeigt sie **Helfer installieren**: Paket für das eigene System anklicken,
+den angezeigten Befehl kopieren und im Terminal ausführen (oder die geladene Datei öffnen). Installieren muss immer der
+Nutzer selbst mit seinem Passwort, eine Webseite kann und darf das nicht. Ist die Erweiterung eingerichtet, startet der
+Helfer wenige Sekunden nach der Installation von selbst, sonst mit **Helfer starten**.
 
 Im Anwendungsmenü startet **StreamAnalyzer** den Helfer und öffnet seine Seite im Browser.
 
@@ -270,6 +275,13 @@ abschalten mit `SA_TSDUCK=off`.
 
 ## 9. Ohne Erweiterung: Helfer von Hand oder automatisch starten
 
+**Über die Controller-Seite (jeder Browser):** **Helfer starten** drücken. Der Browser fragt, ob die Seite StreamAnalyzer
+öffnen darf. Mit „immer erlauben“ startet der Helfer beim nächsten Öffnen der Seite ohne Rückfrage. Danach einmal
+**Controller im Helfer zulassen**.
+
+Dahinter steht die Adresse `streamanalyzer:start`, die das Paket beim System anmeldet. Sie enthält keine Angaben und
+startet nur den Helfer; bedient werden weiterhin nur zugelassene Controller.
+
 **Von Hand:**
 
 ```bash
@@ -314,9 +326,10 @@ WantedBy=default.target
 
 | Anzeige | Ursache | Lösung |
 |---|---|---|
-| Popup: **„nicht eingerichtet“** | Native Messaging fehlt oder Browser nicht neu gestartet | Paket installieren (3.1), Firefox **ganz** beenden und neu starten |
+| Popup: **„nicht eingerichtet“** | Native Messaging fehlt oder Browser nicht neu gestartet | Paket installieren (3.1); bleibt die Anzeige, Firefox **ganz** beenden und neu starten |
 | Popup: Fehler beim Starten, „Helfer antwortet nicht“ | Port 8765 belegt oder Bibliotheken fehlen | `helper.log` ansehen (Abschnitt 12); belegten Port prüfen: `lsof -i :8765` |
 | Seite: **„Helfer nicht erreichbar“**, Erweiterung startet ihn nicht | Seitenzugriff in der Erweiterung nicht erlaubt oder Adresse mit anderem Port zugelassen | Im Popup Controller entfernen, mit genauer Adresse (inkl. Port) neu zulassen und Zugriff erlauben |
+| Seite: **„Der Helfer ist nicht gestartet“** | Paket fehlt, ist älter als diese Funktion, oder die Nachfrage des Browsers wurde abgelehnt | Aktuelles Paket installieren (3.1), erneut **Helfer starten** und das Öffnen erlauben |
 | Seite: **„Controller nicht zugelassen“** | Adresse im Helfer fehlt | Im Popup zulassen oder Knopf „Controller im Helfer zulassen“ |
 | Chrome/Edge: Seite erreicht den Helfer nicht | „Zugriff auf lokale Netzwerkgeräte“ abgelehnt | Schloss-Symbol in der Adresszeile → Website-Einstellungen → Lokales Netzwerk → **Zulassen** |
 | Firefox: Erweiterung nach Neustart weg | nur temporär geladen | signierte Fassung installieren (4.1) |

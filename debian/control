@@ -21,7 +21,7 @@ Vcs-Git: https://github.com/Traxpoint/streamanalyzer.git
 Package: stream-analyzer
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends},
-Recommends: firefox-esr | firefox,
+Recommends: desktop-file-utils, firefox-esr | firefox,
 Suggests: tsduck, vlc,
 Description: multiview player and stream analyser for AV-over-IP
  StreamAnalyzer shows up to six live video streams (SRT, RTP, UDP multicast,
@@ -41,4 +41,5 @@ Description: multiview player and stream analyser for AV-over-IP
  directory and cannot read hidden directories such as ~/.ssh.
  .
  The native messaging host for the Firefox extension, which starts the helper
- on demand, is registered system-wide.
+ on demand, is registered system-wide. Other browsers start it through the
+ streamanalyzer: URL scheme.

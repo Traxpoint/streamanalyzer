@@ -35,6 +35,10 @@ Exit 0 if the local controller answers
 .I /healthz
 (used by the container HEALTHCHECK).
 .TP
+.B open\-url streamanalyzer:start
+Start the helper in the background if it is not running. The browser calls this
+when the controller page asks for the helper; the address takes no parameters.
+.TP
 .B native\-install \fR[\fB\-\-uninstall\fR] [\fB\-\-firefox\-id\fR \fIid\fR]
 Register the native messaging host for the current user in Firefox. Only needed
 when running a self\-built program; this package registers it system\-wide.

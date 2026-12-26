@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=StreamAnalyzer Helper
+Name[de]=StreamAnalyzer-Helfer
+Comment=Starts the helper when the controller page asks for it
+Comment[de]=Startet den Helfer, wenn die Controller-Seite ihn braucht
+Exec=stream-analyzer open-url %u
+Icon=de.traxpoint.streamanalyzer
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+MimeType=x-scheme-handler/streamanalyzer;

@@ -134,7 +134,8 @@ Die `.deb` gibt es in der Oberfläche des Controllers und im Release. Mit VLC la
 RTSP; Einschränkungen stehen in der [Anleitung, Abschnitt 13](docs/ANLEITUNG.md#13-wiedergabe-mit-vlc-windows-macos-andere).
 Der Knopf **VLC** in jedem Fenster ist auch unter Debian und Ubuntu da. Die Mediendaten laufen auch hier nie über den Controller.
 
-Helfer ohne Erweiterung starten:
+Läuft der Helfer nicht, startet ihn die Controller-Seite: mit der Firefox-Erweiterung von selbst, sonst über **Helfer
+starten** (der Browser fragt einmal nach). Ist er nicht installiert, zeigt sie Paket und Befehl. Von Hand geht es auch:
 
 ```bash
 stream-analyzer helper --allow-origin https://<controller>:8443
@@ -163,7 +164,7 @@ Schutz: Nur zugelassene Controller-Seiten (Origin inkl. Port) erhalten das Brüc
 Helfers verlangt einen Schlüssel aus `helper.token` (nur für den Benutzer lesbar) und ist aus dem Browser
 heraus gesperrt.
 
-**Browser:** aktueller Firefox (WebCodecs). Chrome und Edge gehen ohne Erweiterung, wenn der Helfer schon läuft; Chrome fragt ggf. einmal nach der Erlaubnis
+**Browser:** aktueller Firefox (WebCodecs). Chrome und Edge gehen ohne Erweiterung; Chrome fragt ggf. einmal nach der Erlaubnis
 für den „Zugriff auf lokale Netzwerkgeräte“ – das ist die Verbindung zum Helfer auf `127.0.0.1`.
 
 ## Einstellungen

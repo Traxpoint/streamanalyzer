@@ -175,6 +175,24 @@ fn status(listen: SocketAddr) -> Value {
     })
 }
 
+/// Adresse, mit der die Controller-Seite den installierten Helfer startet (Menüdatei mit
+/// `x-scheme-handler/streamanalyzer`). Jede Webseite kann sie aufrufen, deshalb ohne Angaben: Der Helfer
+/// startet nur, bedient aber weiterhin nur zugelassene Controller.
+fn is_start_url(url: &str) -> bool {
+    // Je nach Programm kommt die Adresse mit „//“ oder abschließendem „/“ an
+    url.strip_prefix("streamanalyzer:")
+        .map(|r| r.trim_start_matches('/').trim_end_matches('/'))
+        == Some("start")
+}
+
+pub fn open_url(url: &str) -> Result<()> {
+    if !is_start_url(url) {
+        bail!("unbekannte Adresse (erwartet: streamanalyzer:start)");
+    }
+    start(helper::DEFAULT_LISTEN.parse()?)?;
+    Ok(())
+}
+
 pub fn running(listen: SocketAddr) -> bool {
     status(listen)["running"] == json!(true)
 }
@@ -382,6 +400,22 @@ mod tests {
         assert!(!invoked_by_browser(&v(&["helper"])));
         assert!(!invoked_by_browser(&v(&["probe", "x.json"])));
         assert!(!invoked_by_browser(&v(&[])));
+    }
+
+    #[test]
+    fn start_url() {
+        assert!(is_start_url("streamanalyzer:start"));
+        assert!(is_start_url("streamanalyzer://start/"));
+        for u in [
+            "streamanalyzer:",
+            "streamanalyzer:stop",
+            "streamanalyzer:start?listen=0.0.0.0:1",
+            "streamanalyzer://start/--allow-origin",
+            "https://start",
+            "start",
+        ] {
+            assert!(!is_start_url(u), "{u}");
+        }
     }
 
     #[test]

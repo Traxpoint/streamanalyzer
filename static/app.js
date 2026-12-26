@@ -200,7 +200,7 @@ function showPwChange() {
 // ---------- Browser-Erweiterung (optional) ----------
 // Ist die StreamAnalyzer-Erweiterung installiert und dieser Controller dort zugelassen, setzt ihr
 // Brückenskript data-sa-extension und beantwortet "status"/"start" über postMessage.
-const Ext = { seq: 0, pending: new Map(), autoTried: false };
+const Ext = { seq: 0, pending: new Map(), autoTried: false, missing: false };
 window.addEventListener("message", ev => {
   if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
   if (ev.data.sa === "ext-res" && Ext.pending.has(ev.data.id)) {
@@ -223,8 +223,23 @@ function extCall(cmd, timeoutMs = 15000) {
 }
 async function startViaExtension() {
   const r = await extCall("start");
-  if (!r.ok) throw new Error(r.error || "start");
+  Ext.missing = r.error === "not_installed";
+  if (!r.ok) throw new Error(Ext.missing ? "not_installed" : t("helper.startfailed"));
   await checkHelper();
+}
+
+// ---------- Helfer ohne Erweiterung starten ----------
+// Das Paket meldet die Adresse streamanalyzer: beim System an. Der Browser fragt beim ersten Mal nach; mit
+// „immer erlauben“ startet der Helfer danach ohne Rückfrage. Ob es geklappt hat, zeigt nur die Abfrage des Helfers.
+const START_URL = "streamanalyzer:start";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function startViaUrl(waitMs) {
+  location.href = START_URL; // verlässt die Seite nicht
+  for (const end = Date.now() + waitMs; Date.now() < end;) {
+    await sleep(1000);
+    if (await helperAnswers()) { await checkHelper(); return true; }
+  }
+  return false;
 }
 
 // ---------- VLC (Systeme ohne Helfer-Paket, sonst als Alternative) ----------
@@ -266,12 +281,16 @@ function renderVlcHint(p, box) {
 }
 
 // ---------- Helfer ----------
+function helloFromHelper() { return fetch(App.helperUrl + "/api/hello", { cache: "no-store" }).then(r => r.json()); }
+function helperAnswers() { return helloFromHelper().then(() => true, () => false); }
+
 async function checkHelper() {
   const pill = $("#helper-state");
   const banner = $("#banner");
   try {
-    const r = await fetch(App.helperUrl + "/api/hello", { cache: "no-store" });
-    const h = await r.json();
+    const h = await helloFromHelper();
+    localStorage.setItem("sa_helper_seen", "1"); // auf diesem PC installiert
+    sessionStorage.removeItem("sa_url_tried");
     if (!h.allowed) throw Object.assign(new Error("not allowed"), { notAllowed: true });
     App.helperOk = true;
     App.helperVersion = h.version;
@@ -283,56 +302,132 @@ async function checkHelper() {
     pill.textContent = t("helper.missing");
     pill.className = "pill bad";
     if (App.mode !== "controller") return;
-    // Einmal von selbst über die Erweiterung starten, danach per Knopf
-    if (hasExtension() && !e.notAllowed && !Ext.autoTried) {
-      Ext.autoTried = true;
-      try { await startViaExtension(); return; } catch (_) { /* Banner zeigen */ }
+    if (!e.notAllowed) {
+      // Einmal von selbst starten, danach per Knopf. Fehlt der Helfer noch, bei jeder Prüfung erneut:
+      // So startet er gleich nach der Installation.
+      if (hasExtension()) {
+        if (!Ext.autoTried || Ext.missing) {
+          Ext.autoTried = true;
+          try { await startViaExtension(); return; } catch (_) { /* Banner zeigen */ }
+        }
+      } else if (localStorage.getItem("sa_helper_seen") && !sessionStorage.getItem("sa_url_tried")) {
+        // Nur wenn er hier schon lief, und je Tab nur einmal: Der Browser fragt sonst bei jedem Laden nach
+        sessionStorage.setItem("sa_url_tried", "1");
+        startViaUrl(10000);
+      }
     }
     showHelperBanner(!!e.notAllowed);
   }
 }
 
+const RELEASES_URL = "https://github.com/Traxpoint/streamanalyzer/releases";
+// Installationspakete aus den Downloads des Controllers
+const PACKAGES = [
+  { suffix: "+ubuntu24.04_amd64.deb", label: "Ubuntu 24.04", also: "TUXEDO OS 24.04, Linux Mint 22", ua: /Ubuntu/ },
+  { suffix: "+deb13_amd64.deb", label: "Debian 13", also: "", ua: /Debian/ },
+];
+
+// Das Band wird alle 10 s geprüft, aber nur bei einem neuen Zustand neu aufgebaut: Sonst gingen eine
+// aufgeklappte Installation oder Meldungen verloren.
 async function showHelperBanner(notAllowed) {
   const b = $("#banner");
+  const viaExt = hasExtension() && !Ext.missing;
+  const kind = notAllowed ? "allow" : viaExt ? "ext" : hasExtension() ? "ext-install" : "url";
+  if (b.dataset.kind === kind && !b.classList.contains("hidden")) return;
+  b.dataset.kind = kind;
   b.replaceChildren();
+  b.classList.remove("hidden");
   if (notAllowed) {
-    b.append(el("span", "", t("helper.notallowed") + " "));
     const btn = el("button", "primary", t("helper.allow"));
     btn.onclick = () => window.open(App.helperUrl + "/pair?origin=" + encodeURIComponent(location.origin), "_blank", "noopener");
-    b.append(btn);
-  } else if (hasExtension()) {
-    b.append(el("span", "", t("helper.ext") + " "));
-    const btn = el("button", "primary", t("helper.extstart"));
-    const msg = el("span", "err", "");
-    btn.onclick = async () => {
-      btn.disabled = true;
-      msg.textContent = "";
-      try { await startViaExtension(); } catch (err) { msg.textContent = err.message; }
-      btn.disabled = false;
-    };
-    b.append(btn, msg);
-  } else {
-    b.append(el("div", "", t("helper.install")));
-    const files = await api("/api/downloads").catch(() => []);
-    if (files.length) {
-      const p = el("div", "dl", t("helper.download") + " ");
-      files.forEach(f => {
-        const a = el("a", "", f.name);
-        a.href = "/downloads/" + encodeURIComponent(f.name);
-        p.append(a, document.createTextNode(" "));
-      });
-      b.append(p);
-    }
-    const cmd = el("div", "cmd");
-    cmd.append(el("span", "", t("helper.start") + " "), el("code", "", "stream-analyzer helper --allow-origin " + location.origin));
-    const alt = el("div", "", t("helper.vlchint") + " ");
-    alt.append(vlcLink());
-    b.append(cmd, el("div", "", t("helper.exthint")), alt);
-    const retry = el("button", "tb", t("helper.retry"));
-    retry.onclick = checkHelper;
-    b.append(retry);
+    b.append(el("span", "", t("helper.notallowed")), btn);
+    return;
   }
-  b.classList.remove("hidden");
+  const seen = !!localStorage.getItem("sa_helper_seen");
+  const msg = el("span", "err", "");
+  msg.setAttribute("role", "status");
+  const start = el("button", "primary", t("helper.startbtn"));
+  if (viaExt) {
+    start.onclick = async () => {
+      start.disabled = true;
+      msg.textContent = "";
+      try { await startViaExtension(); } catch (err) { msg.textContent = Ext.missing ? "" : err.message; if (Ext.missing) showHelperBanner(false); }
+      start.disabled = false;
+    };
+    b.append(el("span", "", t("helper.ext")), start, msg);
+    return;
+  }
+  const box = await installBox();
+  if (b.dataset.kind !== kind) return; // Zustand hat sich inzwischen geändert
+  if (kind === "ext-install") {
+    // Die Erweiterung merkt selbst, sobald das Paket installiert ist
+    b.append(el("span", "", t("helper.install")), box, el("span", "muted", t("helper.waiting")));
+    return;
+  }
+  const install = el("button", "tb", t("helper.installbtn"));
+  install.setAttribute("aria-expanded", String(!seen));
+  const showBox = on => { box.classList.toggle("hidden", !on); install.setAttribute("aria-expanded", String(on)); };
+  install.onclick = () => showBox(box.classList.contains("hidden"));
+  showBox(!seen);
+  start.onclick = async () => {
+    start.disabled = true;
+    msg.textContent = t("helper.starting");
+    msg.className = "muted";
+    const ok = await startViaUrl(15000);
+    msg.className = "err";
+    msg.textContent = ok ? "" : t("helper.startfailed");
+    if (!ok) showBox(true);
+    start.disabled = false;
+  };
+  b.append(el("span", "", t(seen ? "helper.stopped" : "helper.install")), start, install, msg, box);
+}
+
+// Installation in zwei Schritten: Paket laden, Befehl ausführen
+async function installBox() {
+  const box = el("div", "install");
+  const files = (await api("/api/downloads").catch(() => [])).map(f => f.name);
+  const link = (name, cls, text) => {
+    const a = el("a", cls, text || name);
+    a.href = "/downloads/" + encodeURIComponent(name);
+    return a;
+  };
+  const pkgs = PACKAGES.map(p => ({ ...p, file: files.find(f => f.endsWith(p.suffix)) })).filter(p => p.file);
+  pkgs.sort((x, y) => y.ua.test(navigator.userAgent) - x.ua.test(navigator.userAgent));
+  const step1 = el("div", "step", t("helper.step1") + " ");
+  const step2 = el("div", "step hidden", t("helper.step2") + " ");
+  const code = el("code");
+  const copy = el("button", "tb", t("helper.copy"));
+  copy.onclick = () => navigator.clipboard.writeText(code.textContent).then(() => { copy.textContent = t("helper.copied"); }, () => {});
+  step2.append(code, copy);
+  for (const p of pkgs) {
+    const a = link(p.file, "tb", p.label);
+    a.title = p.also ? p.label + ", " + p.also : p.label;
+    a.addEventListener("click", () => {
+      code.textContent = `sudo apt install "$(xdg-user-dir DOWNLOAD)/${p.file}"`;
+      copy.textContent = t("helper.copy");
+      step2.classList.remove("hidden");
+    });
+    step1.append(a);
+  }
+  if (!pkgs.length) {
+    const a = el("a", "", RELEASES_URL);
+    a.href = RELEASES_URL;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    step1.append(a);
+  }
+  box.append(step1, step2);
+  if (!hasExtension()) box.append(el("div", "step", t("helper.step3")));
+  const more = el("div", "muted", "");
+  const rest = files.filter(f => !pkgs.some(p => p.file === f));
+  if (rest.length) {
+    more.append(t("helper.morefiles") + " ");
+    rest.forEach(f => more.append(link(f), " "));
+  }
+  more.append(t("helper.vlchint") + " ", vlcLink());
+  box.append(more);
+  if (!hasExtension()) box.append(el("div", "muted", t("helper.exthint")));
+  return box;
 }
 
 // ---------- Layout ----------

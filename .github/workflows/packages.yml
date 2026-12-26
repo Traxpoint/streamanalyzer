@@ -7,7 +7,7 @@ on:
   release:
     types: [published]
   pull_request:
-    paths: ["debian/**", "packaging/debian/**", "packaging/linux/**", "src/native.rs", "src/sandbox.rs", ".github/workflows/packages.yml"]
+    paths: ["debian/**", "packaging/debian/**", "packaging/linux/**", "src/main.rs", "src/native.rs", "src/sandbox.rs", ".github/workflows/packages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -71,6 +71,11 @@ jobs:
           # Autor, Lizenz und Paketname, wie Softwareverwaltungen sie lesen
           appstreamcli validate --no-net /usr/share/metainfo/de.traxpoint.streamanalyzer.metainfo.xml
           desktop-file-validate /usr/share/applications/de.traxpoint.streamanalyzer.desktop
+          desktop-file-validate /usr/share/applications/de.traxpoint.streamanalyzer.url-handler.desktop
+          # Adresse, mit der die Controller-Seite den Helfer startet (Cache legt der dpkg-Trigger an)
+          grep '^x-scheme-handler/streamanalyzer=de.traxpoint.streamanalyzer.url-handler.desktop' /usr/share/applications/mimeinfo.cache
+          stream-analyzer open-url streamanalyzer:start
+          curl -sf http://127.0.0.1:8765/api/hello | grep '"app":"stream-analyzer-helper"'
           appstreamcli dump de.traxpoint.streamanalyzer | tee component.xml
           grep '<pkgname>stream-analyzer</pkgname>' component.xml
           grep '<name>Traxpoint</name>' component.xml

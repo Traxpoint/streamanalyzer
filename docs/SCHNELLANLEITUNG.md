@@ -23,13 +23,13 @@ eigenes Passwort vergeben (zweimal eingeben, das Augensymbol zeigt den Klartext)
 
 ## 2. Helfer auf dem PC installieren
 
-Paket aus den **Downloads** der Oberfläche laden:
+Fehlt der Helfer, bietet die Controller-Seite unter **Helfer installieren** das Paket und den Befehl dazu an:
 
 ```bash
 sudo apt install ./stream-analyzer_0.3.2+ubuntu24.04_amd64.deb     # Debian 13: +deb13
 ```
 
-Danach Firefox **neu starten**.
+Danach auf der Controller-Seite **Helfer starten** drücken. Mit der Erweiterung (Schritte 3 und 4) startet er von selbst.
 
 ## 3. Firefox-Erweiterung installieren
 
@@ -54,8 +54,8 @@ Fenster (1/2/4/6) wählen, Quelle eintragen, ▶.
   `echo 'net.core.rmem_max=26214400' | sudo tee /etc/sysctl.d/90-streamanalyzer.conf && sudo sysctl --system`
 * **Optional:** [TSDuck](https://tsduck.io) für die ETR-290-Prüfung von MPEG-TS.
 
-**Ohne Erweiterung** (auch in Chrome oder Edge) geht es auch: Helfer von Hand starten mit
-`stream-analyzer helper --allow-origin https://<controller>:8443`. Oder im Fenster auf **VLC** klicken.
+**Ohne Erweiterung** (auch in Chrome oder Edge) geht es auch: **Helfer starten** drücken, dem Browser das Öffnen von
+StreamAnalyzer **immer erlauben** und einmal **Controller im Helfer zulassen**. Oder im Fenster auf **VLC** klicken.
 
 ## Hilfe und Kontakt
 

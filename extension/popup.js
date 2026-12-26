@@ -67,6 +67,12 @@ async function run(cmd) {
 }
 $("#start").onclick = () => run("start");
 $("#stop").onclick = () => run("stop");
+// Paket und Schritte zeigt die Controller-Seite; ohne zugelassenen Controller die Release-Seite des Projekts
+$("#get").onclick = async () => {
+  const { controllers = [] } = await send({ cmd: "controllers" });
+  await chrome.tabs.create({ url: controllers.length ? controllers[0] + "/" : "https://github.com/Traxpoint/streamanalyzer/releases" });
+  window.close();
+};
 
 $("#add").onsubmit = async ev => {
   ev.preventDefault();

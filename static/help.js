@@ -22,7 +22,7 @@ const HELP = {
 <li>Oben rechts steht der Zustand des Helfers:
   <ul>
   <li><span class="pill ok">Helfer verbunden</span> – alles bereit.</li>
-  <li><span class="pill bad">Helfer nicht erreichbar</span> – das Hinweisband zeigt, wie es weitergeht: Helfer herunterladen, über die Erweiterung starten oder den Controller im Helfer zulassen.</li>
+  <li><span class="pill bad">Helfer nicht erreichbar</span> – das Hinweisband zeigt, wie es weitergeht: Helfer starten, installieren oder den Controller im Helfer zulassen.</li>
   </ul></li>
 <li><b>Anzahl der Fenster</b> wählen (1, 2, 4 oder 6).</li>
 <li>In einem Fenster unten eine <b>Quelle</b> auswählen oder eine Adresse eingeben und <b>Abspielen</b> drücken.</li>
@@ -101,7 +101,8 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
 <p>Der Helfer läuft auf diesem PC und ist nur von hier aus erreichbar (<code>127.0.0.1:8765</code>). Er spielt nur für Controller ab, die dort zugelassen sind.</p>
 <ul>
 <li><b>Mit Erweiterung</b>: Im Symbol der Erweiterung den Controller zulassen. Danach startet die Seite den Helfer selbst; im Popup lässt er sich auch starten und beenden.</li>
-<li><b>Ohne Erweiterung</b>: Paket aus den Downloads installieren und mit <code>stream-analyzer helper --allow-origin &lt;Adresse des Controllers&gt;</code> starten, oder im Hinweisband <b>Controller im Helfer zulassen</b> wählen.</li>
+<li><b>Ohne Erweiterung</b>: Im Hinweisband <b>Helfer starten</b> wählen und dem Browser erlauben, StreamAnalyzer zu öffnen. Mit „immer erlauben“ startet der Helfer beim nächsten Mal von selbst. Danach einmal <b>Controller im Helfer zulassen</b>.</li>
+<li><b>Noch nicht installiert</b>: <b>Helfer installieren</b> zeigt das passende Paket und den Befehl dazu.</li>
 <li>Chrome und Edge fragen einmal nach dem <b>Zugriff auf lokale Netzwerkgeräte</b> – bitte zulassen.</li>
 </ul>`],
       ["vlc", "Wiedergabe mit VLC", `
@@ -116,7 +117,7 @@ RTSP geht nicht mit dem VLC aus den Paketquellen von Debian und Ubuntu, SRT mit 
 Analyse, Protokoll und das Fensterraster gibt es nur mit dem Helfer.</p>`],
       ["trouble", "Fehlersuche", `
 <table>
-<tr><td>Helfer nicht erreichbar</td><td>Helfer starten (Erweiterung oder von Hand); in Chrome/Edge den Zugriff auf lokale Netzwerkgeräte erlauben.</td></tr>
+<tr><td>Helfer nicht erreichbar</td><td><b>Helfer starten</b> im Hinweisband; in Chrome/Edge den Zugriff auf lokale Netzwerkgeräte erlauben.</td></tr>
 <tr><td>Controller nicht zugelassen</td><td>In der Erweiterung zulassen oder <b>Controller im Helfer zulassen</b>.</td></tr>
 <tr><td>Verbinde … bleibt stehen</td><td>Adresse prüfen; bei Multicast VLAN, IGMP und Firewall des PCs.</td></tr>
 <tr><td>Bild ruckelt, hohe CPU-Last</td><td>In den Details steht <code>ffmpeg:sw</code>: Grafikbeschleunigung im Browser einschalten, Grafiktreiber installieren.</td></tr>
@@ -151,7 +152,7 @@ Analyse, Protokoll und das Fensterraster gibt es nur mit dem Helfer.</p>`],
 <li>The helper state is shown at the top:
   <ul>
   <li><span class="pill ok">Helper connected</span> – ready.</li>
-  <li><span class="pill bad">Helper not reachable</span> – the banner shows what to do: download the helper, start it via the extension or allow this controller in the helper.</li>
+  <li><span class="pill bad">Helper not reachable</span> – the banner shows what to do: start the helper, install it or allow this controller in the helper.</li>
   </ul></li>
 <li>Choose the <b>number of windows</b> (1, 2, 4 or 6).</li>
 <li>In a window, pick a <b>source</b> or type an address and press <b>Play</b>.</li>
@@ -230,7 +231,8 @@ The latest finding is shown as a coloured line in the picture.</p>`],
 <p>The helper runs on this PC and is only reachable from here (<code>127.0.0.1:8765</code>). It only plays for controllers allowed there.</p>
 <ul>
 <li><b>With the extension</b>: allow the controller in the extension's popup. The page then starts the helper by itself; the popup can also start and stop it.</li>
-<li><b>Without the extension</b>: install the package from the downloads and start it with <code>stream-analyzer helper --allow-origin &lt;controller address&gt;</code>, or choose <b>Allow this controller in the helper</b> in the banner.</li>
+<li><b>Without the extension</b>: choose <b>Start helper</b> in the banner and allow the browser to open StreamAnalyzer. With “always allow” the helper starts by itself next time. Then choose <b>Allow this controller in the helper</b> once.</li>
+<li><b>Not installed yet</b>: <b>Install helper</b> shows the right package and the command for it.</li>
 <li>Chrome and Edge ask once for <b>access to local network devices</b> – please allow it.</li>
 </ul>`],
       ["vlc", "Playback with VLC", `
@@ -245,7 +247,7 @@ RTSP does not work with the VLC from the Debian and Ubuntu repositories, SRT wit
 Analysis, log and the window grid need the helper.</p>`],
       ["trouble", "Troubleshooting", `
 <table>
-<tr><td>Helper not reachable</td><td>Start the helper (extension or manually); in Chrome/Edge allow access to local network devices.</td></tr>
+<tr><td>Helper not reachable</td><td>Choose <b>Start helper</b> in the banner; in Chrome/Edge allow access to local network devices.</td></tr>
 <tr><td>Controller not allowed</td><td>Allow it in the extension or use <b>Allow this controller in the helper</b>.</td></tr>
 <tr><td>Stuck at Connecting …</td><td>Check the address; for multicast check VLAN, IGMP and the PC's firewall.</td></tr>
 <tr><td>Stuttering, high CPU load</td><td>Details show <code>ffmpeg:sw</code>: enable graphics acceleration in the browser, install GPU drivers.</td></tr>

@@ -45,7 +45,10 @@
   "message": "Open"
  },
  "installHint": {
-  "message": "The helper is not installed on this PC yet. Download the package for Debian or Ubuntu from the controller, install it and restart Firefox:"
+  "message": "The helper is not installed on this PC yet. It is available as a package for Debian 13 and Ubuntu 24.04. After installation the controller page starts it by itself."
+ },
+ "getPackage": {
+  "message": "Install helper"
  },
  "badOrigin": {
   "message": "Invalid address. https is required, e.g. https://align:8443"

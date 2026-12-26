@@ -82,6 +82,8 @@ enum Cmd {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
         browser_args: Vec<String>,
     },
+    /// Adresse `streamanalyzer:start` ausführen: Helfer im Hintergrund starten (ruft der Browser auf)
+    OpenUrl { url: String },
     /// Native-Messaging-Host für Firefox einrichten (je Benutzer; das Paket richtet ihn systemweit ein)
     NativeInstall {
         /// Einträge wieder entfernen
@@ -193,6 +195,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::NativeHost { browser_args } => native::run(&browser_args),
+        Cmd::OpenUrl { url } => native::open_url(&url),
         Cmd::NativeInstall {
             uninstall,
             firefox_id,
