@@ -115,6 +115,10 @@ den angezeigten Befehl kopieren und im Terminal ausführen (oder die geladene Da
 Nutzer selbst mit seinem Passwort, eine Webseite kann und darf das nicht. Ist die Erweiterung eingerichtet, startet der
 Helfer wenige Sekunden nach der Installation von selbst, sonst mit **Helfer starten**.
 
+**Sicherheitsupdates unter Ubuntu 24.04:** FFmpeg und libsrt stammen dort aus dem Bereich *universe*. Korrekturen dafür
+verteilt Ubuntu nur über [Ubuntu Pro](https://ubuntu.com/pro) (für Privatpersonen kostenlos):
+`sudo pro attach`, danach wie gewohnt `sudo apt upgrade`. Debian 13 liefert sie ohne Anmeldung.
+
 Im Anwendungsmenü startet **StreamAnalyzer** den Helfer und öffnet seine Seite im Browser.
 
 **Anzeige in Discover (KDE):** Beim Öffnen der `.deb`-Datei stehen dort „Unbekannter Autor“, „Lizenz: Unbekannt“ und
