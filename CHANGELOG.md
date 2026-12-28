@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.3.6 – 2026-12-28
 
 - Vorbereitet für den Betrieb als App auf dem NETGEAR Align Controller: Die Oberfläche läuft auch unter einem Unterpfad
   (automatisch, per `BASE_PATH` oder `X-Forwarded-Prefix`), HTTPS übernimmt dort der Controller, `/health` dient als

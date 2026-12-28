@@ -121,9 +121,9 @@ Nötig sind nur Docker (mit BuildKit), Git, ein amd64-Rechner und Internetzugang
 ```bash
 git clone https://github.com/Traxpoint/streamanalyzer
 cd streamanalyzer
-git checkout v0.3.5                      # gewünschtes Release; ohne diese Zeile: aktueller Stand
-docker build --pull --no-cache-filter runtime -t stream-analyzer:0.3.5 .
-docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.5
+git checkout v0.3.6                      # gewünschtes Release; ohne diese Zeile: aktueller Stand
+docker build --pull --no-cache-filter runtime -t stream-analyzer:0.3.6 .
+docker run -d --restart unless-stopped --name stream-analyzer -p 8443:8443 -v sa-data:/data stream-analyzer:0.3.6
 ```
 
 Rust, FFmpeg-Bibliotheken und beide Helfer-Pakete (`.deb`) holt und baut das `Dockerfile` selbst. FFmpeg im Image ist

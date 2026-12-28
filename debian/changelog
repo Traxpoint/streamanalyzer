@@ -1,3 +1,12 @@
+stream-analyzer (0.3.6) unstable; urgency=medium
+
+  * Controller works below a path prefix behind reverse proxies and as an app
+    on the NETGEAR Align Controller (BASE_PATH, X-Forwarded-Prefix, /health).
+  * Mark the session cookie as Secure behind HTTPS proxies and accept sign-in
+    when the proxy replaces the Host header.
+
+ -- Traxpoint <6563734+Traxpoint@users.noreply.github.com>  Mon, 28 Dec 2026 16:41:14 +0000
+
 stream-analyzer (0.3.5) unstable; urgency=medium
 
   * Report bit depth, HDR type and audio variant (Dolby Atmos, DTS-HD MA,
