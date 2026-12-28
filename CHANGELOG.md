@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.3.5 – 2026-12-28
 
 - Formaterkennung genauer (`probe`, `analyze`, Details im Fenster): Bittiefe (`bit_depth`), HDR-Art (`hdr`: HDR10, HLG,
   Dolby Vision; HDR10+ nur mit `probe`) und Tonvariante (`variant`: Dolby Atmos, DTS-HD MA, DTS:X, HE-AAC, xHE-AAC …).

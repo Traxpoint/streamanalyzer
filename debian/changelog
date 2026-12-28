@@ -1,3 +1,14 @@
+stream-analyzer (0.3.5) unstable; urgency=medium
+
+  * Report bit depth, HDR type and audio variant (Dolby Atmos, DTS-HD MA,
+    DTS:X, xHE-AAC) in probe, analyze and the window details.
+  * Name MPEG-H 3D Audio and some DTS-HD streams in MPEG-TS correctly instead
+    of MP3 and mark them as not playable.
+  * Pass the correct WebCodecs strings for VP9, AV1 and xHE-AAC.
+  * Fix black picture in the browser for AV1 from MP4 files.
+
+ -- Traxpoint <6563734+Traxpoint@users.noreply.github.com>  Mon, 28 Dec 2026 15:50:00 +0100
+
 stream-analyzer (0.3.4) unstable; urgency=medium
 
   * Update Rust crates (socket2 0.6, thiserror, proc-macro2, fs-err).
