@@ -43,6 +43,18 @@ pub struct StreamInfo {
     pub width: u32,
     pub height: u32,
     pub fps: f64,
+    /// Bittiefe des Bildes
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bit_depth: Option<u32>,
+    /// "HDR10", "HDR10+" (nur `probe`), "HLG" oder "Dolby Vision"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hdr: Option<String>,
+    /// Tonvariante, z. B. "Dolby Atmos" oder "DTS-HD MA"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
+    /// Der Helfer kann den Strom nicht dekodieren (z. B. MPEG-H 3D Audio)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unplayable: bool,
     pub sample_rate: u32,
     pub channels: u32,
     pub bitrate_kbps: u64,

@@ -73,11 +73,12 @@ You need Docker (with BuildKit), Git, an amd64 machine and internet access:
 ```bash
 git clone https://github.com/Traxpoint/streamanalyzer
 cd streamanalyzer
-git checkout v0.3.3                      # the release you want; omit for the current state
-docker build -t stream-analyzer:0.3.3 .
+git checkout v0.3.5                      # the release you want; omit for the current state
+docker build --pull --no-cache-filter runtime -t stream-analyzer:0.3.5 .
 ```
 
-The `Dockerfile` fetches Rust and the FFmpeg libraries and also builds both helper packages (`.deb`). Package and
+The `Dockerfile` fetches Rust and the FFmpeg libraries and also builds both helper packages (`.deb`). FFmpeg in
+the image is the Debian 13 package; running the same command again picks up the latest security updates. Package and
 compiler versions are not pinned, so the result is not bit-identical to the published image.
 
 ### Other systems: VLC

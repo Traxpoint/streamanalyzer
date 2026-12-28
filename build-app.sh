@@ -11,6 +11,7 @@
 # Standard: Image aus dem Dockerfile (Build im Container). Mit --prebuilt wird das
 # bereits gebaute target/release/stream-analyzer samt FFmpeg-Bibliotheken des Build-Systems
 # verwendet (packaging/docker/Dockerfile.prebuilt, Build-System muss Ubuntu 24.04 sein).
+# Nur zum Testen: Dieses FFmpeg bekommt keine Sicherheitsupdates von Debian.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -45,7 +46,9 @@ if [ "${1:-}" = "--prebuilt" ]; then
   rm -rf "$root"
 else
   echo "==> Baue Docker-Image ${IMAGE}:${VERSION} (linux/amd64) ..."
-  docker build --platform linux/amd64 -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" .
+  # Laufzeit-Schicht immer neu: sonst bliebe ein altes FFmpeg aus dem Zwischenspeicher im Image
+  docker build --pull --no-cache-filter runtime --platform linux/amd64 \
+    -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" .
 fi
 
 echo "==> Paketiere ${APP_FILE} ..."

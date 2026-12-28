@@ -25,8 +25,9 @@ COPY . .
 RUN packaging/debian/build.sh /out && dpkg-deb -x /out/stream-analyzer_*_amd64.deb /pkg
 
 # Debian als Laufzeit: Sicherheitsupdates für FFmpeg gibt es dort frei, bei Ubuntu 24.04 nur mit Ubuntu Pro
-FROM debian:trixie-slim
-# upgrade: Das Basis-Image kann älter sein als die letzten Sicherheitsupdates
+FROM debian:trixie-slim AS runtime
+# upgrade: Das Basis-Image kann älter sein als die letzten Sicherheitsupdates. Beim Neubau auf demselben Rechner
+# braucht es --no-cache-filter runtime, sonst nimmt Docker diese Schicht samt altem FFmpeg aus dem Zwischenspeicher.
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
       ca-certificates libavcodec61 libavformat61 libavutil59 libswscale8 libswresample5 \
     && rm -rf /var/lib/apt/lists/* \
