@@ -10,6 +10,7 @@
 //!   FFmpeg (wenn möglich mit Hardware-Beschleunigung) und schickt JPEG-Bilder bzw. PCM.
 
 use crate::analysis::{Alert, Analyzer, Level};
+use crate::detail;
 use crate::proto::{self, Ctl, Out, StreamInfo};
 use crate::{alertlog, tsduck};
 use anyhow::{anyhow, bail, Context as _, Result};
@@ -106,7 +107,9 @@ pub fn open(
 
 /// Beschreibt alle Ströme einer geöffneten Quelle (auch für `probe`).
 pub fn describe(input: &ff::format::context::Input) -> Vec<StreamInfo> {
-    input
+    let is_ts = input.format().name() == "mpegts";
+    let mut dovi_enhancement = false;
+    let mut list: Vec<StreamInfo> = input
         .streams()
         .map(|s| {
             let par = s.parameters();
@@ -127,21 +130,45 @@ pub fn describe(input: &ff::format::context::Input) -> Vec<StreamInfo> {
                 0.0
             };
             let extradata = extradata(p);
+            let is_video = kind == "video";
+            dovi_enhancement |= is_video && detail::dovi_enhancement(p);
+            // von FFmpeg falsch geraten: auch Abtastrate und Kanäle stimmen dann nicht
+            let guessed = is_ts.then(|| detail::ts_codec(id, p.codec_tag)).flatten();
+            let known = |v: i32| {
+                if guessed.is_some() {
+                    0
+                } else {
+                    v.max(0) as u32
+                }
+            };
             StreamInfo {
                 index: s.index(),
                 kind: kind.into(),
-                codec: id.name().to_string(),
-                webcodec: webcodecs_name(id, p, extradata),
+                codec: guessed.unwrap_or(id.name()).to_string(),
+                webcodec: match guessed {
+                    Some(_) => None,
+                    None => webcodecs_name(id, p, extradata),
+                },
+                bit_depth: is_video.then(|| detail::bit_depth(p)).flatten(),
+                hdr: is_video.then(|| detail::hdr(p)).flatten().map(Into::into),
+                variant: detail::audio_variant(id, p, extradata).map(Into::into),
+                unplayable: guessed.is_some(),
                 width: p.width.max(0) as u32,
                 height: p.height.max(0) as u32,
                 fps: (fps * 100.0).round() / 100.0,
-                sample_rate: p.sample_rate.max(0) as u32,
-                channels: p.ch_layout.nb_channels.max(0) as u32,
+                sample_rate: known(p.sample_rate),
+                channels: known(p.ch_layout.nb_channels),
                 bitrate_kbps: (p.bit_rate / 1000) as u64,
                 language: s.metadata().get("language").map(str::to_string),
             }
         })
-        .collect()
+        .collect();
+    if dovi_enhancement {
+        for s in list.iter_mut().filter(|s| s.hdr.is_some()) {
+            s.hdr = Some("Dolby Vision".into());
+        }
+    }
+    list
 }
 
 fn extradata(p: &ffi::AVCodecParameters) -> &[u8] {
@@ -196,10 +223,12 @@ pub fn webcodecs_name(
         Id::AV1 => {
             let profile = p.profile.max(0);
             let level = if p.level > 0 { p.level } else { 8 };
-            Some(format!("av01.{profile}.{level:02}M.08"))
+            let depth = detail::bit_depth(p).unwrap_or(8);
+            Some(format!("av01.{profile}.{level:02}M.{depth:02}"))
         }
-        Id::VP9 => Some("vp09.00.41.08".into()),
+        Id::VP9 => Some(vp9_name(detail::pixel(p), p.level)),
         Id::VP8 => Some("vp8".into()),
+        Id::AAC if detail::is_usac(p, extra) => Some("mp4a.40.42".into()), // xHE-AAC
         Id::AAC => Some(match p.profile {
             4 => "mp4a.40.5".into(),   // HE-AAC
             28 => "mp4a.40.29".into(), // HE-AACv2
@@ -209,6 +238,19 @@ pub fn webcodecs_name(
         Id::MP3 => Some("mp3".into()),
         Id::FLAC => Some("flac".into()),
         _ => None,
+    }
+}
+
+/// `vp09.PP.LL.DD` (VP9 in ISO-BMFF). Das Profil folgt aus Bittiefe und Farbabtastung; bei 4:2:2 und
+/// 4:4:4 gehören die weiteren Felder dazu (Farbe wie Vorgabe: BT.709, begrenzter Wertebereich).
+fn vp9_name(pixel: Option<(u32, u8, u8)>, level: i32) -> String {
+    let (depth, cw, ch) = pixel.unwrap_or((8, 1, 1));
+    let level = if level > 0 { level } else { 41 };
+    let high = if depth > 8 { 2 } else { 0 };
+    match (cw, ch) {
+        (0, 0) => format!("vp09.{:02}.{level}.{depth:02}.03.01.01.01.00", high + 1),
+        (1, 0) => format!("vp09.{:02}.{level}.{depth:02}.02.01.01.01.00", high + 1),
+        _ => format!("vp09.{high:02}.{level}.{depth:02}"),
     }
 }
 
@@ -380,10 +422,17 @@ impl Session {
             .streams()
             .best(ff::media::Type::Video)
             .map(|s| s.index());
+        // Falsch erkannte Ströme (z. B. MPEG-H) nicht als MP3 abspielen, lieber eine andere Tonspur
+        let playable = |i: &usize| streams.iter().any(|x| x.index == *i && !x.unplayable);
         let best_audio = input
             .streams()
             .best(ff::media::Type::Audio)
-            .map(|s| s.index());
+            .map(|s| s.index())
+            .filter(playable)
+            .or_else(|| {
+                let other = streams.iter().find(|x| x.kind == "audio" && !x.unplayable);
+                other.map(|x| x.index)
+            });
 
         let mut video = match best_video {
             Some(i) => {
@@ -392,7 +441,10 @@ impl Session {
                 // SAFETY: Lesezugriff auf gültige Parameter
                 let p = unsafe { &*par.as_ptr() };
                 let extra = extradata(p);
-                let annexb = !extra.is_empty() && extra[0] != 1;
+                // nur H.264/HEVC: bei AV1 stünde sonst der av1C-Kopf vor jedem Schlüsselbild (kein Bild)
+                let annexb = matches!(par.id(), ff::codec::Id::H264 | ff::codec::Id::HEVC)
+                    && !extra.is_empty()
+                    && extra[0] != 1;
                 let decoder = if self.analyze {
                     LocalVideo::new(s.parameters(), 1280).ok()
                 } else {
@@ -1059,15 +1111,17 @@ fn download_hw(frame: &ff::frame::Video) -> Option<Option<ff::frame::Video>> {
 pub fn probe(url: &str) -> Result<serde_json::Value> {
     init();
     let stop = Arc::new(AtomicBool::new(false));
-    let input = open(url, stop, Arc::new(AtomicU64::new(now_ms())))?;
+    let mut input = open(url, stop, Arc::new(AtomicU64::new(now_ms())))?;
     let dur = input.duration();
+    let mut streams = describe(&input);
+    detail::scan(&mut input, &mut streams);
     Ok(serde_json::json!({
         "url": url,
         "format": input.format().name(),
         "format_long": input.format().description(),
         "duration_s": if dur > 0 { Some(dur as f64 / 1_000_000.0) } else { None },
         "bitrate_kbps": input.bit_rate() / 1000,
-        "streams": describe(&input),
+        "streams": streams,
     }))
 }
 
@@ -1144,6 +1198,17 @@ mod tests {
         assert!(check_url("concat:/etc/passwd|x").is_err());
         assert!(check_url("pipe:0").is_err());
         assert!(check_url("udp://x\n").is_err());
+    }
+
+    #[test]
+    fn vp9_names() {
+        assert_eq!(vp9_name(Some((8, 1, 1)), -99), "vp09.00.41.08");
+        assert_eq!(vp9_name(Some((10, 1, 1)), 31), "vp09.02.31.10");
+        assert_eq!(
+            vp9_name(Some((12, 0, 0)), -99),
+            "vp09.03.41.12.03.01.01.01.00"
+        );
+        assert_eq!(vp9_name(None, 0), "vp09.00.41.08");
     }
 
     #[test]

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Formaterkennung genauer (`probe`, `analyze`, Details im Fenster): Bittiefe (`bit_depth`), HDR-Art (`hdr`: HDR10, HLG,
+  Dolby Vision; HDR10+ nur mit `probe`) und Tonvariante (`variant`: Dolby Atmos, DTS-HD MA, DTS:X, HE-AAC, xHE-AAC …).
+- MPEG-H 3D Audio und manche DTS-HD-Ströme in MPEG-TS erschienen als MP3. Sie werden jetzt richtig benannt und als nicht
+  abspielbar markiert; das Fenster nimmt eine andere Tonspur, falls vorhanden.
+- AV1 aus MP4 blieb im Browser schwarz: Vor jedem Schlüsselbild standen Bytes, die nicht in den Strom gehören.
+- VP9 und AV1 mit 10 oder 12 Bit sowie VP9 mit 4:2:2/4:4:4 bekommen die richtige WebCodecs-Kennung (bisher immer 8 Bit),
+  xHE-AAC `mp4a.40.42` statt AAC-LC.
+
 ## 0.3.4 – 2026-12-26
 
 - FFmpeg im Docker-Image bleibt das Paket aus Debian 13. Ein Neubau holt jetzt immer die aktuellen Sicherheitsupdates,

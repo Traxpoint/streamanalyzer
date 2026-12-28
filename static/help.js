@@ -55,7 +55,7 @@ Die letzte Auffälligkeit wird als farbige Zeile im Bild eingeblendet.</p>`],
       ["details", "Details und Messwerte", `
 <table>
 <tr><td>Format</td><td>Container und Übertragungsweg.</td></tr>
-<tr><td>Video / Audio</td><td>Codec, Auflösung, Bildrate, Kanäle, Abtastrate.</td></tr>
+<tr><td>Video / Audio</td><td>Codec, Auflösung, Bildrate, Bittiefe, HDR-Art, Tonvariante (z. B. Dolby Atmos), Kanäle, Abtastrate. „Nicht abspielbar“: erkannt, aber ohne Decoder (z. B. MPEG-H 3D Audio).</td></tr>
 <tr><td>Bitrate</td><td>aktuelle Datenrate des Stroms.</td></tr>
 <tr><td>Dekodierung</td><td><code>webcodecs</code> = Browser (GPU). <code>ffmpeg:vaapi</code>, <code>ffmpeg:cuda</code> = Helfer auf der GPU. <code>ffmpeg:sw</code> = Helfer in Software (mehr CPU-Last).</td></tr>
 <tr><td>GOP</td><td>Abstand der Schlüsselbilder.</td></tr>
@@ -185,7 +185,7 @@ The latest finding is shown as a coloured line in the picture.</p>`],
       ["details", "Details and measurements", `
 <table>
 <tr><td>Format</td><td>container and transport.</td></tr>
-<tr><td>Video / Audio</td><td>codec, resolution, frame rate, channels, sample rate.</td></tr>
+<tr><td>Video / Audio</td><td>codec, resolution, frame rate, bit depth, HDR type, audio variant (e.g. Dolby Atmos), channels, sample rate. “Not playable”: detected, but no decoder (e.g. MPEG-H 3D Audio).</td></tr>
 <tr><td>Bitrate</td><td>current data rate.</td></tr>
 <tr><td>Decoding</td><td><code>webcodecs</code> = browser (GPU). <code>ffmpeg:vaapi</code>, <code>ffmpeg:cuda</code> = helper on the GPU. <code>ffmpeg:sw</code> = helper in software (more CPU load).</td></tr>
 <tr><td>GOP</td><td>key frame interval.</td></tr>

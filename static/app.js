@@ -585,8 +585,14 @@ function renderInfo(p, box) {
   const r = p.ready;
   if (r) {
     rows.push([t("info.format"), r.format_long || r.format]);
-    if (r.video) rows.push([t("info.video"), `${r.video.codec} ${r.video.width}×${r.video.height}` + (p.lastSize ? "" : "")]);
-    if (r.audio) rows.push([t("info.audio"), `${r.audio.codec} ${r.audio.sample_rate} Hz · ${r.audio.channels} ch`]);
+    const info = tr => (r.streams || []).find(s => s.index === tr.index) || {};
+    if (r.video) {
+      const s = info(r.video);
+      rows.push([t("info.video"), [`${r.video.codec} ${r.video.width}×${r.video.height}`, s.bit_depth && `${s.bit_depth} bit`, s.hdr].filter(Boolean).join(" · ")]);
+    }
+    if (r.audio) rows.push([t("info.audio"), [r.audio.codec, info(r.audio).variant, `${r.audio.sample_rate} Hz`, `${r.audio.channels} ch`].filter(Boolean).join(" · ")]);
+    const off = (r.streams || []).filter(s => s.unplayable).map(s => s.codec);
+    if (off.length) rows.push([t("info.unplayable"), [...new Set(off)].join(", ")]);
     const vm = p.videoMode === "webcodecs" ? t("mode.webcodecs") + (p.videoHw === "prefer-hardware" ? " · HW" : "") : (p.videoMode ? t("mode.ffmpeg") + (p.videoMode.includes(":") ? " · " + p.videoMode.split(":")[1] : "") : "–");
     const am = p.audioMode === "webcodecs" ? t("mode.webcodecs") : (p.audioMode ? t("mode.ffmpeg") : "–");
     rows.push([t("info.decode"), `${vm} / ${am} · ${p.fps()} fps`]);

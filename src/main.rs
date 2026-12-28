@@ -10,6 +10,7 @@ mod alertlog;
 mod analysis;
 mod auth;
 mod controller;
+mod detail;
 mod fsutil;
 mod health;
 mod helper;

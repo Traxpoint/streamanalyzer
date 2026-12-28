@@ -33,6 +33,9 @@ Schwesterprojekt von AV Pilot (https://github.com/Traxpoint/av-pilot); dessen Er
   (JPEG + 64×36-Luma für die Analyse) und Audio (PCM + Pegel), Echtzeit-Takt für Dateien, Neuverbindung mit Backoff
   bei Live-Quellen, Wächter-Thread für Aussetzer (`last` zählt nur echte Pakete, `io_last` für den Interrupt).
   Rückstau: `try_send`; Video verwirft bis zum nächsten Schlüsselbild.
+- `detail.rs` Bittiefe, HDR-Art, Tonvariante; berichtigt Codecs, die FFmpeg in Transportströmen als MP3 rät (Stromtyp aus
+  der PMT steht in `codec_tag`). `scan` liest dafür Pakete, nur bei `probe`: die Wiedergabe darf keine verlieren. Neue
+  Formate mit StreamTest (https://github.com/Traxpoint/streamtest) prüfen, muss mit FFmpeg 6.1 bis 9.1 bauen.
 - `proto.rs` WebSocket-Protokoll: JSON-Ereignisse (`ready`, `mode`, `tools`, `stats`, `alert`, `error`, `end`),
   Binär-Kopf 12 Byte `[Art][Flags][2×0][PTS µs i64 LE]`, Arten 1 Video, 2 Audio, 3 JPEG, 4 PCM.
   Steuerung vom Browser: `decode_video {max_width}`, `decode_audio`.
